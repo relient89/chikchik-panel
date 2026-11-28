@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='dacc5cb289';
+(function(){ var B='d2eddbbf69';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2020,7 +2020,7 @@ function renderStrip3(){ if(!UI3) return; const box=$('#strip3'); box.innerHTML=
 /* монтажи закончились (баланс известен и равен 0; −1 — безлимит администратора) */
 function noMont(){ return knowBalance && API && (+U.balance||0)===0; }
 function lockMsg(){ toast('Монтажи закончились. Приобретите подписку или пакет, чтобы пользоваться.'); go('pay'); }
-function openPrompter(){ if(noMont()) return lockMsg(); const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
+function openPrompter(){ if(noMont()) return lockMsg(); if(upBusy>0){ toast('Дождитесь окончания загрузки видео, потом откройте суфлёр'); return; } const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
   location.href='prompter.html?v='+Date.now()+'&from=app&a='+encodeURIComponent(a); }
 const vidCount=()=>API&&AS ? (AS.main?1+AS.parts.length:0) : (Q.get('d')==='0'?0:1);
 const insCount=()=>API&&AS ? AS.inserts.length : (+Q.get('k')||0);
@@ -2678,11 +2678,11 @@ function pickFiles(kind, orig){ if(noMont()) return lockMsg(); if(PICK) PICK.rem
   const back=()=>{ window.removeEventListener('focus',back); setTimeout(()=>{ if(done||prep) return;
       prep={name:'Видео',kind,p:0,prep:1,drop:cancelPick}; UPS.push(prep); upBusy++; if(sheet) renderSheet(); render(); upSay(prep,'Телефон готовит видео…');
       // старые телефоны не сообщают об отмене: файл так и не пришёл — значит, ничего не выбрали
-      prepT=setTimeout(()=>{ if(!done&&!(inp.files&&inp.files.length)){ cancelPick(); toast('Видео не выбрано'); } },90000); },400); };
+      prepT=setTimeout(()=>{ if(!done&&!(inp.files&&inp.files.length)){ dropPrep(); } },180000); },400); };   /* 2026-11-28: два больших видео iPhone готовит дольше 90 с — выбор не отменяем: пришли файлы позже — грузим */
   window.addEventListener('focus',back);
   inp.addEventListener('cancel',cancelPick);
-  const go=async()=>{ if(done) return; const fs=[...(inp.files||[])]; if(!fs.length) return; done=true;
-    if(prep){ UPS.splice(UPS.indexOf(prep),1); upBusy--; prep=null; }
+  const go=async()=>{ if(done) return; const fs=[...(inp.files||[])]; if(!fs.length) return; done=true; if(PICK===inp) PICK=null;   /* новый выбор (вставка, пока грузится основное) это поле не удаляет: на iPhone загрузка обрывалась (2026-11-28) */
+    if(prep){ const k=UPS.indexOf(prep); if(k>=0){ UPS.splice(k,1); upBusy--; } prep=null; }
     const list=fs.map((f,i)=>({name:f.name,kind,p:0,q:i>0?1:0,n:i+1,of:fs.length}));      /* все файлы видны сразу, по очереди */
     list.forEach(pr=>{ UPS.push(pr); upBusy++; }); if(sheet) renderSheet(); render();
     for(let i=0;i<fs.length;i++){ if(list[i].cancelled){ UPS.splice(UPS.indexOf(list[i]),1); upBusy--; continue; } await upOne(kind,fs[i],list[i]); }
@@ -2727,9 +2727,11 @@ async function upOne(kind,f,pre){ const pr=pre||{name:f.name,kind,p:0}; pr.q=0; 
     pr.p=1; pr.wait=1; drawUps();
     toast('Обрабатываю видео…'); AS=await api(`/api/up/${s.id}/done`,{method:'POST'}); API=API||API0; toast(kind==='insert'?'✓ Вставка добавлена':'✓ Видео добавлено'); }
   catch(e){ toast(pr.cancelled?'Загрузка отменена':'Не загрузилось «'+f.name+'»: '+e.message); }
-  finally{ UPS.splice(UPS.indexOf(pr),1); upBusy--; if(sheet) renderSheet(); render(); } }
+  finally{ const k=UPS.indexOf(pr); if(k>=0) UPS.splice(k,1); upBusy--; upGuard(); if(sheet) renderSheet(); render(); } }
+/* идёт загрузка — Telegram спросит «закрыть?», если человек закрывает приложение (2026-11-28: закрыли — видео слетело) */
+function upGuard(){ try{ if(!tg) return; if(upBusy>0) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation(); }catch(e){} }
 function upLabel(u){ const n=u.of>1?u.n+' из '+u.of+' · ':''; return u.prep?'телефон готовит…':u.q?n+'в очереди':u.wait?n+'обрабатываю…':n+Math.round(u.p*100)+' %'; }
-function drawUps(){ for(const pr of UPS){ const el=upTile(pr.name); if(!el) continue;
+function drawUps(){ upGuard(); for(const pr of UPS){ const el=upTile(pr.name); if(!el) continue;
   el.querySelector('.bar i').style.width=Math.round(pr.p*100)+'%'; el.querySelector('.fd').textContent=upLabel(pr); } }
 async function apiDel(kind,i){ try{ AS=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,i,j:JID()})}); }
   catch(e){ toast(e.message); } if(sheet) renderSheet(); render(); }
