@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='47becb9e2d';
+(function(){ var B='ee840b4a71';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2619,7 +2619,9 @@ function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
     api('/api/go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),wishes:wish,j:JID(),save_only:!go,extra:(retTouched||atmoTouched)?{...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{})}:undefined})})
       .then(()=>{ btn.textContent=go?'Запущено ✓':'Сохранено ✓'; toast(go?'Монтаж начался. Готовый ролик придёт в чат файлом.':'Настройки сохранены.');
         if(cloud){ try{ cloud.setItem('prefs', prefsCode()); }catch(e){} } if(go) setTimeout(()=>{ try{ tg.close(); }catch(e){} },1800); else setTimeout(()=>{ btn.textContent=was; },2000); })
-      .catch(e=>{ toast(e.message); btn.textContent=go?'Смонтировать':'Сохранить'; });
+      .catch(e=>{ toast(e.message); btn.textContent=go?'Смонтировать':'Сохранить';
+        /* согласие лежит в чате с ботом (2026-11-28, Елена Шмидт не видела его из приложения): закрываем приложение — открывается чат */
+        if(go && /нужно согласие/i.test(e.message||'')){ btn.textContent='Согласие — в чате'; setTimeout(()=>{ try{ tg.close(); }catch(_){} },4500); } });
     return; }
   /* кнопка в клавиатуре бота: данные уходят боту напрямую. Кнопка у скрепки: через ссылку с коротким кодом */
   if(tg.initData==='' && tg.sendData){ tg.sendData(data); return; }
