@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='ee840b4a71';
+(function(){ var B='dacc5cb289';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -644,7 +644,8 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 .ui3 .strip3{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
 .ui3 .strip3 .sc{min-width:0;padding-right:8px}.ui3 .strip3 .sc>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ui3 .strip3 .sc small{overflow:hidden;text-overflow:ellipsis}
-.ui3 .strip3 .sc.add3{grid-column:1/-1;justify-content:center}   /* суфлёр — одна длинная кнопка на всю ширину (владелец 2026-11-26) */
+.ui3 .strip3 .sc.add3{grid-column:1/-1;justify-content:center}
+.sc.off,#goBtn.off,#go3.off{opacity:.42;filter:grayscale(.6)}   /* монтажей нет: кнопки неактивные (владелец 2026-11-28) */   /* суфлёр — одна длинная кнопка на всю ширину (владелец 2026-11-26) */
 .ui3 .strip3 .sc{white-space:normal;line-height:1.15;gap:7px;padding:6px 8px 6px 6px;min-height:52px}.ui3 .strip3 .sc .th{flex:none;width:28px;height:28px}
 .ui2 #lstBody textarea{border-radius:14px;border:1px solid var(--rim);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;line-height:1.35;padding:12px 14px;min-height:76px;resize:vertical}
 .ui2 #lstBody textarea::placeholder{color:var(--mut)}
@@ -2009,11 +2010,17 @@ function renderStrip3(){ if(!UI3) return; const box=$('#strip3'); box.innerHTML=
   const chip=(cls,th,title,sub,click)=>{ const b=document.createElement('button'); b.type='button'; b.className='sc'+(cls?' '+cls:''); b.innerHTML=`<span class="th">${th}</span><span>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</span>`; b.onclick=click; box.appendChild(b); return b; };
   const im=(INSM.find(x=>x[0]===P.ins_mode)||INSM[0])[1], nv=vidCount(), ni=insCount();
   /* владелец 2026-11-16: две кнопки в один ряд; каждая открывает свой экран с файлами и настройками */
-  chip('add','+','Добавить видео',nv?nv+' '+plural(nv,'видео','видео','видео'):'',()=>openSheet('parts'));
-  chip('add add2','+','Добавить вставку',ni?ni+' · '+im.toLowerCase():'',()=>openSheet('ins'));
-  /* владелец 2026-11-26: суфлёр прямо в приложении (доступ проверяет сервер: только при оплаченных монтажах) */
-  chip('add add3','🎥','Суфлёр','запись с текстом',openPrompter); }
-function openPrompter(){ const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
+  /* владелец 2026-11-28: монтажей нет — кнопки неактивные, при нажатии «приобретите подписку» */
+  const off=noMont()?' off':'', lk=f=>noMont()?lockMsg:f;
+  chip('add'+off,'+','Добавить видео',nv?nv+' '+plural(nv,'видео','видео','видео'):'',lk(()=>openSheet('parts')));
+  chip('add add2'+off,'+','Добавить вставку',ni?ni+' · '+im.toLowerCase():'',lk(()=>openSheet('ins')));
+  /* суфлёр прямо в приложении; доступ проверяет сервер: открыт, пока есть монтажи (владелец 2026-11-28) */
+  chip('add add3'+off,'🎥','Суфлёр','запись с текстом',lk(openPrompter));
+  ['#goBtn','#go3'].forEach(s=>{ const b=$(s); if(b) b.classList.toggle('off',!!off); }); }
+/* монтажи закончились (баланс известен и равен 0; −1 — безлимит администратора) */
+function noMont(){ return knowBalance && API && (+U.balance||0)===0; }
+function lockMsg(){ toast('Монтажи закончились. Приобретите подписку или пакет, чтобы пользоваться.'); go('pay'); }
+function openPrompter(){ if(noMont()) return lockMsg(); const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
   location.href='prompter.html?v='+Date.now()+'&from=app&a='+encodeURIComponent(a); }
 const vidCount=()=>API&&AS ? (AS.main?1+AS.parts.length:0) : (Q.get('d')==='0'?0:1);
 const insCount=()=>API&&AS ? AS.inserts.length : (+Q.get('k')||0);
@@ -2609,6 +2616,7 @@ $('#fontBtn').onclick=()=>{ P.use_font=!P.use_font; renderSheet(); };
 function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
   const wish=((hookOwn&&P.hook&&ht?'Заголовок: '+ht+'\n':'')+($('#wish').value||'')).trim(); const data=JSON.stringify({v:2,prefs:P,go:!!go,wishes:wish,action:action||''});
   if(go && !API && Q.get('d')==='0'){ toast('Сначала пришлите видео в чат с ботом. Когда оно загрузится, нажмите на карточке «Настроить и смонтировать».'); return; }
+  if(go && noMont()){ lockMsg(); return; }      /* монтажей нет: «приобретите подписку» (владелец 2026-11-28) */
   if(go && Date.now()-goArmed>4000){ goArmed=Date.now(); btn.textContent='Нажмите ещё раз: спишется 1 монтаж'; setTimeout(()=>{ if(Date.now()-goArmed>=3900) btn.textContent='Смонтировать'; },4000); return; }
   if(!tg){ btn.textContent='Открыто не в Telegram'; return; }
   if(go && !P.fmt){ toast('Сначала выберите формат: вырезать паузы или оставить ролик как снят.'); return; }
@@ -2648,14 +2656,14 @@ async function api(path,opt={}){ const r=await fetch((API||API0)+path,{...opt,he
 async function loadState(){ if(!API0||!tg||!tg.initData) return;
   try{ AS=await api('/api/state'+(JID()?'?j='+JID():'')); API=API0;
     if(!loadState.me){ loadState.me=1; api('/api/me').then(me=>{ if(!me||typeof me.balance!=='number') return; /* только свои поля человека */
-      ['balance','ref','invited','earned','active','friend_bonus','you_bonus','percent','packages','show_prices','sub','partner','jobs'].forEach(k=>{ if(k in me) U[k]=me[k]; }); knowBalance=true; nav(); fillPages(); }).catch(()=>{}); } if(AS.wishes && !$('#wish').value) $('#wish').value=AS.wishes; render(); if(sheet) renderSheet(); if(curView!=='edit') fillPages(); }
+      ['balance','ref','invited','earned','active','friend_bonus','you_bonus','percent','packages','show_prices','sub','partner','jobs'].forEach(k=>{ if(k in me) U[k]=me[k]; }); knowBalance=true; nav(); fillPages(); renderStrip3(); }).catch(()=>{}); } if(AS.wishes && !$('#wish').value) $('#wish').value=AS.wishes; render(); if(sheet) renderSheet(); if(curView!=='edit') fillPages(); }
   catch(e){ API=''; AS=null; } }
 /* Выбор файлов. Поле вставляется в страницу и живёт до конца загрузки: на iPhone поле «на лету» (вне страницы)
    не сообщало о выбранном файле — загрузка не начиналась (владелец 2026-11-18) */
 let PICK=null;
 /* orig=false — выбор одного файла: iPhone сам быстро сжимает видео до HD (как у конкурента, владелец 2026-11-18);
    orig=true — несколько файлов, оригиналы без сжатия (дольше) */
-function pickFiles(kind, orig){ if(PICK) PICK.remove(); const inp=document.createElement('input'); PICK=inp;
+function pickFiles(kind, orig){ if(noMont()) return lockMsg(); if(PICK) PICK.remove(); const inp=document.createElement('input'); PICK=inp;
   inp.type='file'; inp.multiple=true;      /* сколько галочек поставили — столько и грузим (владелец 2026-11-18) */ /* форматы — как у конкурента: с конкретными расширениями iPhone отдаёт файл без долгой перекодировки */
   /* media: 'image' — только фото; иначе видео. Вставки выбираются двумя кнопками «Видео» и «Фото»: общий запрос
      «фото и видео» iPhone открывал только на фото (владелец 2026-11-18) */

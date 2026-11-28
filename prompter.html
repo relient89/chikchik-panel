@@ -16,7 +16,7 @@ button{border:1px solid #c8ff3c;background:#c8ff3c;color:#111;border-radius:999p
 <body>
 <div id="box"><div><h1>🎥 Суфлёр</h1><p id="msg">Загружаю…</p><button id="btn" hidden>Закрыть</button></div></div>
 <script>
-// Оболочка: код суфлёра отдаёт сервер бота и только тем, кто оплатил тариф или пакет (владелец 2026-11-26).
+// Оболочка: код суфлёра отдаёт сервер бота, пока у человека есть монтажи (владелец 2026-11-28; было — только после оплаты).
 (async () => {
   const tg = window.Telegram && Telegram.WebApp; try { tg.ready(); tg.expand(); } catch (e) {}
   const api = (new URLSearchParams(location.search).get("a") || "").replace(/\/+$/, "");
@@ -28,7 +28,7 @@ button{border:1px solid #c8ff3c;background:#c8ff3c;color:#111;border-radius:999p
   try {
     const r = await fetch(api + "/api/prompter", { headers: { "X-Tg": tg.initData } });
     if (r.status === 402) {
-      msg.innerHTML = "Суфлёр работает, пока у вас есть оплаченные монтажи (любой тариф или пакет).<br>Тарифы — в «💰 Баланс» в чате.";
+      msg.innerHTML = "Монтажи закончились. Приобретите подписку или пакет, чтобы пользоваться суфлёром.<br>Тарифы — в приложении, раздел «Баланс».";
       btn.hidden = false; return;
     }
     if (!r.ok) throw new Error(r.status + " " + r.statusText);
