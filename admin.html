@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 .atabs i{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#ff5a5a;color:#fff;font-size:12px;line-height:18px}
 .achips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.achips button{padding:7px 12px;font-size:13px;min-height:36px}
 .agrp{margin-top:16px}.agrp h4{margin:0 4px 8px;font-size:12.5px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.agrid.a4{grid-template-columns:repeat(4,1fr);gap:6px}
 .agrid div{padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:center;min-width:0}
 .agrid b{display:block;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agrid span{display:block;margin-top:2px;font-size:11.5px;line-height:1.25;color:var(--mut)}.agrid .acc b{color:var(--acc)}
@@ -92,8 +92,8 @@ async function api(path,opt={}){ const r=await fetch(API0+path,{...opt,headers:{
 /* ===== Админка (владелец 2026-11-24): видна только администратору; данные — запросами с подписью Telegram,
    сервер сам проверяет, что это администратор. Как у V CUT (сводка, поиск человека, начислить/подписка/партнёр/
    написать, рекламные ссылки) + обращения с ответом и лента событий. ===== */
-let ATAB='sum', AUSER=null, AQ='', AT_ST='open', AEV_KIND='', AOPEN=0;
-const AT=[['sum','Сводка'],['tix','Обращения'],['ppl','Люди'],['ev','События'],['ads','Реклама'],['bc','Рассылка']];
+let ATAB='sum', AUSER=null, AQ='', AT_ST='open', AEV_KIND='', AOPEN=0, ATOP=0;
+const AT=[['sum','Сводка'],['top','Лидеры'],['tix','Обращения'],['ppl','Люди'],['ev','События'],['ads','Реклама'],['bc','Рассылка']];
 const apost=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const p2=n=>String(n).padStart(2,'0');
 const fdt=t=>{ if(!t) return '—'; const d=new Date(t*1000); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()); };
@@ -105,7 +105,7 @@ function aTabs(){ const tb=$('#atabs'); tb.innerHTML=AT.map(([k,n])=>`<button cl
 function renderAdmin(){ aTabs(); const p=$('#apane');
   if(!API0||!tg){ p.innerHTML='<div class="empty">Кабинет открывается из бота: команда /admin → «Открыть кабинет».</div>'; return; }
   p.innerHTML='<div class="empty">Загружаю…</div>'; window.scrollTo(0,0);
-  ({sum:aSum,tix:aTix,ppl:()=>AUSER?aUser(AUSER):aPpl(),ev:()=>aEv(),ads:()=>aAds(),bc:aBc})[ATAB]().catch(e=>{ p.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }); }
+  ({sum:aSum,top:aTop,tix:aTix,ppl:()=>AUSER?aUser(AUSER):aPpl(),ev:()=>aEv(),ads:()=>aAds(),bc:aBc})[ATAB]().catch(e=>{ p.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }); }
 function aWho(){ $$('#apane [data-u]').forEach(b=>b.onclick=()=>{ AUSER=+b.dataset.u; ATAB='ppl'; renderAdmin(); }); }
 async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_open; aTabs();
   const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
@@ -119,6 +119,18 @@ async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_
       <div class="note" style="margin:6px 4px 0"><span class="adot a"></span>новые люди (макс. ${mu} в день)<span class="adot b"></span>готовые ролики (макс. ${md})</div></div>
     <button class="pbtn ghost" id="aRef">Обновить</button>`;
   $('#aRef').onclick=renderAdmin; const o=$('#aOpenT'); if(o) o.onclick=()=>{ ATAB='tix'; AT_ST='open'; renderAdmin(); }; }
+/* Лидеры (владелец 2026-11-30): кто приглашает, как идут приглашённые, кто больше всех монтирует. Период один на весь экран. */
+async function aTop(){ const d=await api('/api/admin/leaders?days='+ATOP), c=d.came, s=d.src;
+  const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`, pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+  const row=(i,u,sub,val,lbl)=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${i+1}. ${esc(u.who)}</b><small>${sub}</small></span><span class="am"><b>${val}</b><small>${lbl}</small></span></button>`;
+  $('#apane').innerHTML=`<div class="achips">${[[7,'7 дней'],[30,'30 дней'],[0,'Всё время']].map(([k,n])=>`<button class="${k===ATOP?'on':''}" data-top="${k}">${n}</button>`).join('')}</div>
+    <div class="agrp"><h4>Откуда пришли новые люди</h4><div class="agrid a4">${T(s.all,'всего новых')}${T(s.friends,'от друзей<br>'+pc(s.friends,s.all),1)}${T(s.ads,'из рекламы<br>'+pc(s.ads,s.all))}${T(s.self,'сами<br>'+pc(s.self,s.all))}</div></div>
+    <div class="agrp"><h4>Пришли по приглашению</h4><div class="agrid a4">${T(c.all,'пришло')}${T(c.made,'сделали ролик<br>'+pc(c.made,c.all),1)}${T(c.wait,'ещё не сделали<br>'+pc(c.wait,c.all))}${T(c.paid,'купили<br>'+pc(c.paid,c.all))}</div></div>
+    <div class="agrp"><h4>Кто приглашает${d.inviters_total?' · всего '+d.inviters_total+' чел.':''}</h4>${d.inviters.map((u,i)=>row(i,u,`сделали ролик ${+u.made} из ${+u.invited}${u.paid?' · купили '+(+u.paid):''}`,+u.invited,'привёл')).join('')||'<div class="empty">За это время никто никого не привёл</div>'}</div>
+    <div class="agrp"><h4>Кто больше всех монтирует</h4>${d.makers.map((u,i)=>row(i,u,`${u.edits?'правок '+(+u.edits)+' · ':''}последний ${fdt(u.last)}`,+u.done,'роликов')).join('')||'<div class="empty">За это время роликов не было</div>'}
+      <div class="note" style="margin:8px 4px 0">Без администраторов. Правка готового ролика через редактор считается отдельно.</div></div>
+    <button class="pbtn ghost" id="aRef">Обновить</button>`;
+  $$('#apane [data-top]').forEach(b=>b.onclick=()=>{ ATOP=+b.dataset.top; renderAdmin(); }); aWho(); $('#aRef').onclick=renderAdmin; }
 async function aTix(){ const d=await api('/api/admin/tickets'+(AT_ST==='open'?'?status=open':'')), ts=d.tickets;
   if(AT_ST==='open'){ AOPEN=ts.length; aTabs(); }
   $('#apane').innerHTML=`<div class="achips">${[['open','Открытые'],['all','Все']].map(([k,n])=>`<button class="${k===AT_ST?'on':''}" data-st="${k}">${n}</button>`).join('')}</div>`
