@@ -201,7 +201,7 @@ async function aAds(d){ d=d||await api('/api/admin/ads');
     try{ const r=await apost('/api/admin/ads',{name:n}); try{ await navigator.clipboard.writeText(r.url); toast('✓ Ссылка создана и скопирована'); }catch(_){ toast('✓ Ссылка создана'); } aAds(r); }catch(e){ toast(e.message); } };
   $$('#apane [data-cp]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(b.dataset.cp); b.textContent='Скопировано'; }catch(_){ b.textContent='Не вышло'; } }); }
 async function aBc(){ $('#apane').innerHTML=`<div class="box glass"><h4>Сообщение всем</h4><div class="note" style="margin:0 0 8px">Придёт каждому, кто запускал бота, от «команды ЧикЧик». Уходит в фоне, итог пришлю в чат.</div>
-    <textarea class="ainp" id="aBcT" style="min-height:130px" placeholder="Например: подключили оплату — тарифы во вкладке «Профиль»"></textarea><button class="pbtn" id="aBcGo">Отправить всем</button></div>`;
+    <textarea class="ainp" id="aBcT" style="min-height:130px" placeholder="Например: подключили оплату — тарифы во вкладке «Оплата»"></textarea><button class="pbtn" id="aBcGo">Отправить всем</button></div>`;
   $('#aBcGo').onclick=async()=>{ const t=$('#aBcT').value.trim(); if(t.length<3) return toast('Напишите сообщение');
     if(!await aConfirm('Отправить это сообщение ВСЕМ пользователям бота?')) return;
     try{ const r=await apost('/api/admin/broadcast',{text:t}); toast('✓ Рассылка пошла: '+r.to+' чел.'); $('#aBcT').value=''; }catch(e){ toast(e.message); } }; }

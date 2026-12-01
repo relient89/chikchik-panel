@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='c8cbc0d0cc';
+(function(){ var B='8aa8851f38';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -1867,7 +1867,7 @@ li::before{content:'';display:inline-block;width:14px;height:14px;border-radius:
 </div></div>
 
 <div class="view" data-view="pay"><div class="page">
-  <h1>Профиль</h1><div class="note" style="margin:0 4px"><b style="color:var(--txt);font-size:17px" id="bal">0</b> <span id="balW">монтажей</span></div>
+  <h1>Оплата</h1><div class="note" style="margin:0 4px"><b style="color:var(--txt);font-size:17px" id="bal">0</b> <span id="balW">монтажей</span></div>
   <!-- цены и пакеты скрыты до подключения оплаты (владелец 2026-11-19); вернуть — убрать hidden у трёх блоков -->
   <h3 hidden>Пакеты монтажей</h3><div id="plans" hidden></div>
   <div class="box glass" id="pointsBox" style="margin-top:12px" hidden></div>
@@ -3166,7 +3166,7 @@ function fillPages(){ try{ const dl=$('#docLinks'); if(dl) dl.hidden=!D.docs; re
   $('#jobs').innerHTML=(U.jobs||[]).map(j=>`<div class="job glass"><div>${esc(j.when)}<small>${esc(j.info||'')}</small></div><span class="badge ${esc(j.status)}">${SN[j.status]||esc(j.status)}</span></div>`).join('') || '<div class="empty">Пока пусто. Пришлите видео в чат с ботом, и ролик появится здесь.</div>';
 }
 $('#copyref').onclick=async e=>{ if(!U.ref) return; try{ await navigator.clipboard.writeText(U.ref); e.target.textContent='Скопировано'; }catch(_){ e.target.textContent='Не вышло'; } };
-const NAV=[['edit','cut','Монтаж'],['jobs','play','Редактор'],['bonus','gift','Пригласить'],['pay','wallet','Профиль']]; let curView='edit';
+const NAV=[['edit','cut','Монтаж'],['jobs','play','Редактор'],['bonus','gift','Пригласить'],['pay','wallet','Оплата']]; let curView='edit';
 function go(id){ curView=id; $$('.view').forEach(v=>v.classList.toggle('on',v.dataset.view===id)); window.scrollTo(0,0); nav(); if(id==='edit'){ fitStage(); render(); } else fillPages(); }
 function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg'+(P.auto?' on':'')+(curView==='edit'?'':' off');
   a.setAttribute('aria-checked',!!P.auto); a.setAttribute('aria-label','Сделай красиво: '+(P.auto?'включено':'выключено'));
