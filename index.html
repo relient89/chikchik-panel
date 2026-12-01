@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='76a00e69c3';
+(function(){ var B='c8cbc0d0cc';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -332,6 +332,7 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 .trm button small{display:block;font-weight:600;font-size:11px;color:var(--acc)}.trm button.on{background:var(--acc);color:#111}.trm button.on small{color:#111}
 .tcard{display:flex;align-items:center;gap:10px;padding:13px 14px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--rim)}
 .tcard.hot{border-color:var(--acc)}.tcard .tn{flex:1;min-width:0}.tcard b{font-size:16px}.tcard small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.tcard .tbuy{display:block;margin:7px 0 0 auto;padding:9px 16px;min-height:40px;border-radius:12px;background:var(--acc);color:#111;font-weight:800;font-size:14px}.tcard .tbuy:disabled{opacity:.55}
 .tcard .tp{text-align:right}.tcard .tp b{font-size:17px}.tcard .sv{color:var(--acc);font-size:12px;font-weight:700}
 .tcard .old{display:block;color:var(--mut);font-size:13px;font-weight:600;text-decoration:line-through;text-decoration-thickness:1.5px}
 .tcard .off{display:table;margin:3px 0 0 auto;padding:2px 7px;border-radius:8px;background:#ff5a5a;color:#fff;font-size:12px;font-weight:800}
@@ -3088,8 +3089,16 @@ function renderPoints(){ const box=$('#pointsBox'); if(!box) return; const P_=U.
     <button class="pbtn${can?'':' ghost'}" id="pex2">${can?'Обменять на монтажи':'Пока мало баллов для обмена'}</button>`;
   $('#pex2').onclick=e=>exchangePoints(e.currentTarget); }
 let PAYM='once';
+/* «Купить» (владелец 2026-12-01): сервер создаёт счёт CloudPayments и отдаёт ссылку; цена берётся на сервере, отсюда
+   уходит только название товара. Страница оплаты открывается поверх приложения, монтажи начисляются сами. */
+async function buyPack(b){ const t=b.textContent; b.disabled=true; b.textContent='Открываю…';
+  try{ const r=await api('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({package:b.dataset.buy})});
+    if(r&&r.url){ try{ if(tg&&tg.openLink){ tg.openLink(r.url); } else window.open(r.url,'_blank'); }catch(e){ window.open(r.url,'_blank'); }
+      toast('После оплаты монтажи придут сами, сообщение будет в чате с ботом.'); } }
+  catch(e){ toast(e.message||'Не получилось открыть оплату. Попробуйте ещё раз.'); }
+  b.disabled=false; b.textContent=t; }
 function renderTariffs(){ const box=$('#tariffs'); if(!box) return; const TF=D.tariffs||{}; if(U.show_prices===false||!(TF.tiers||[]).length){ box.innerHTML=''; return; }   /* видны всем (2026-11-24), и при запуске кнопкой у скрепки, где данных о человеке в адресе нет */
-  const m=TRM, fmt=v=>(+v).toLocaleString('ru-RU')+' ₽', sub=U.sub;
+  const m=TRM, fmt=v=>(+v).toLocaleString('ru-RU')+' ₽', sub=U.sub, PAY=!!U.pay_on;
   const pc=(o,n)=>o>n?Math.round(100*(o-n)/o):0;
   let h='<h3>Тарифы</h3>'
     +(TF.promo_until?`<div class="promo">🔥 <b>Акция в честь запуска</b> — цены ниже обычных до ${esc(TF.promo_until)}</div>`:'')
@@ -3097,14 +3106,16 @@ function renderTariffs(){ const box=$('#tariffs'); if(!box) return; const TF=D.t
     +'<div class="trm">'+[['1','1 месяц','помесячно'],['3','3 месяца','дешевле'],['12','12 месяцев','выгоднее всего']].map(x=>`<button data-trm="${x[0]}" class="${x[0]===m?'on':''}">${x[1]}<small>${x[2]}</small></button>`).join('')+'</div>';
   TF.tiers.forEach((t,i)=>{ const pm=+t.prices[m], base=+t.prices['1'], k=+m, save=(base-pm)*k, old=+((t.regular||{})[m]||0), off=pc(old,pm);
     h+=`<div class="tcard${i===1?' hot':''}"><div class="tn"><b>${esc(t.name)}</b>${i===1?'<span class="pbadge">чаще всего</span>':''}<small>${+t.n} монтажей в месяц · ${(pm/t.n).toFixed(1).replace('.',',')} ₽ за монтаж</small>${k>1?`<span class="tot">${fmt(pm*k)} за ${k} ${plural(k,'месяц','месяца','месяцев')}</span>`:''}</div>
-      <div class="tp">${off?`<span class="old">${fmt(old)}</span>`:''}<b>${fmt(pm)}</b><small>в месяц</small>${off?`<span class="off">−${off}%</span>`:''}${save>0?`<div class="sv">экономия ${fmt(save)}</div>`:''}</div></div>`; });
+      <div class="tp">${off?`<span class="old">${fmt(old)}</span>`:''}<b>${fmt(pm)}</b><small>в месяц</small>${off?`<span class="off">−${off}%</span>`:''}${save>0?`<div class="sv">экономия ${fmt(save)}</div>`:''}${PAY?`<button class="tbuy" data-buy="sub_${esc(t.id)}_${m}">Купить</button>`:''}</div></div>`; });
   h+='<div class="note" style="margin:2px 4px 10px">Монтажи подписки обновляются раз в месяц, в день оплаты. Не хватило — докупите пакет.</div><h3>Пакеты · не сгорают</h3>';
-  (TF.packs||[]).forEach(p=>{ h+=`<div class="tcard"><div class="tn"><b>${+p.n} ${plural(+p.n,'монтаж','монтажа','монтажей')}</b><small>${(p.price/p.n).toFixed(0)} ₽ за монтаж · разово</small></div><div class="tp">${pc(+p.regular||0,p.price)?`<span class="old">${fmt(p.regular)}</span>`:''}<b>${fmt(p.price)}</b>${pc(+p.regular||0,p.price)?`<span class="off">−${pc(+p.regular,p.price)}%</span>`:''}</div></div>`; });
+  (TF.packs||[]).forEach(p=>{ h+=`<div class="tcard"><div class="tn"><b>${+p.n} ${plural(+p.n,'монтаж','монтажа','монтажей')}</b><small>${(p.price/p.n).toFixed(0)} ₽ за монтаж · разово</small></div><div class="tp">${pc(+p.regular||0,p.price)?`<span class="old">${fmt(p.regular)}</span>`:''}<b>${fmt(p.price)}</b>${pc(+p.regular||0,p.price)?`<span class="off">−${pc(+p.regular,p.price)}%</span>`:''}${PAY?`<button class="tbuy" data-buy="${esc(p.id)}">Купить</button>`:''}</div></div>`; });
+  if(PAY) h+='<div class="note" style="margin:2px 4px 8px">Оплата картой на защищённой странице CloudPayments. Один платёж за выбранный срок, без автопродления. Монтажи придут сами сразу после оплаты.</div>'; else
   h+='<h3>Способ оплаты тарифа</h3><div class="trm" id="paym">'+[['once','Разово','за весь срок'],['auto','Подписка','с автопродлением']].map(x=>`<button data-pm="${x[0]}" class="${x[0]===PAYM?'on':''}">${x[1]}<small>${x[2]}</small></button>`).join('')+'</div>'+`<div class="note" style="margin:2px 4px 8px">${PAYM==='auto'?'Продлевается сам на тот же срок, списание в день окончания. Напомним в боте за день. Отменить можно в любой момент — оплаченный срок останется.':'Один платёж за выбранный срок, без продления. Потом продлите сами, когда захотите.'} Пакеты — только разово.</div>`;
-  h+='<button class="pbtn ghost" id="payOff">💳 Оплата временно недоступна</button>';
+  if(!PAY) h+='<button class="pbtn ghost" id="payOff">💳 Оплата временно недоступна</button>';
   h+='<canvas id="snow" aria-hidden="true"></canvas>';
   box.innerHTML=h; box.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{ PAYM=b.dataset.pm; renderTariffs(); });
   box.querySelectorAll('[data-trm]').forEach(b=>b.onclick=()=>{ TRM=b.dataset.trm; renderTariffs(); });
+  box.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyPack(b));
   setTimeout(()=>{ try{ startSnow(); }catch(e){} },60);
   const po=$('#payOff'); if(po) po.onclick=()=>toast('Оплата временно недоступна — скоро подключим. Пока монтажи — за приглашённых друзей.'); }
 /* лёгкий снегопад над тарифами (владелец 2026-11-25): канвас, ~45 снежинок, только когда открыт «Профиль»; уважает «меньше движения» */
