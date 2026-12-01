@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='8aa8851f38';
+(function(){ var B='01e3261bdd';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2660,7 +2660,7 @@ async function api(path,opt={}){ const r=await fetch((API||API0)+path,{...opt,he
 async function loadState(){ if(!API0||!tg||!tg.initData) return;
   try{ AS=await api('/api/state'+(JID()?'?j='+JID():'')); API=API0;
     if(!loadState.me){ loadState.me=1; api('/api/me').then(me=>{ if(!me||typeof me.balance!=='number') return; /* только свои поля человека */
-      ['balance','ref','invited','earned','active','friend_bonus','you_bonus','percent','packages','show_prices','sub','partner','jobs'].forEach(k=>{ if(k in me) U[k]=me[k]; }); knowBalance=true; nav(); fillPages(); renderStrip3(); }).catch(()=>{}); } if(AS.wishes && !$('#wish').value) $('#wish').value=AS.wishes; render(); if(sheet) renderSheet(); if(curView!=='edit') fillPages(); }
+      ['balance','ref','invited','earned','active','friend_bonus','you_bonus','percent','packages','show_prices','pay_on','sub','partner','jobs'].forEach(k=>{ if(k in me) U[k]=me[k]; }); knowBalance=true; nav(); fillPages(); renderStrip3(); }).catch(()=>{}); } if(AS.wishes && !$('#wish').value) $('#wish').value=AS.wishes; render(); if(sheet) renderSheet(); if(curView!=='edit') fillPages(); }
   catch(e){ API=''; AS=null; } }
 /* Выбор файлов. Поле вставляется в страницу и живёт до конца загрузки: на iPhone поле «на лету» (вне страницы)
    не сообщало о выбранном файле — загрузка не начиналась (владелец 2026-11-18) */
