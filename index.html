@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='0bd1057226';
+(function(){ var B='e5b83999d8';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2782,6 +2782,12 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
   let selEl=null, bar=null;
   let LASTGEN=null;
   const build=()=>{
+    /* мем принадлежит сцене, после слов которой он стоит */
+    function scStart(k){ const l=d.lines[k], w=l&&l.words.find(x=>x.t!=null); return w?w.t:null; }
+    function memScene(m){ let k=0; for(let j=0;j<d.lines.length;j++){ const a=scStart(j); if(a!=null && a<=m.t+0.05) k=j; } return k; }
+    function memRow(m){ const sw=ED.mswap[m.k]; return '<div class="emr'+(ED.mdrop[m.k]?' off':'')+(sw?' sw':'')+'" data-mk="'+m.k+'"><span>'+(sw?'«'+esc(m.title||'Мем')+'» → «'+esc(sw.title)+'»':esc(m.title||'Мем'))+' <small>· '+fsec2(m.t)+'</small></span><button data-mg="1">▶</button>'
+          +(ED.mdrop[m.k]?'':'<button data-ms="1">'+(sw?'Как было':'Заменить')+'</button>')+'<button data-mx="1">'+(ED.mdrop[m.k]?'Вернуть':'Убрать')+'</button></div><div class="emalt" id="emalt'+m.k+'" style="display:none"></div>'; }
+    function memRows(k){ return (d.memes||[]).filter(m=>memScene(m)===k).map(memRow).join(''); }
     /* правка в «Общих» (убрать, заменить, вернуть) не уводит наверх: место прокрутки сохраняется (владелец 2026-11-23);
        наверх — только при переходе между сценами и «Общими». Запоминаем ДО того, как вынуть видео (страница короче) */
     const oldEb=ov.querySelector('.eb'), keepTop=(oldEb&&LASTGEN===GEN)?oldEb.scrollTop:0; LASTGEN=GEN;
@@ -2804,16 +2810,15 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
       h=h.indexOf('<!--STRIP-->')>=0?h.replace('<!--STRIP-->',sh):h+sh;
       h+='<div class="enav"><button id="escp" aria-label="Предыдущая сцена">‹</button><b>'+(GEN?'Общие настройки':'Сцена '+(SC+1)+' <small>из '+N+'</small>')+'</b><button id="escn" aria-label="Следующая сцена">›</button><button id="egen" class="'+(GEN?'on':'')+'">Общие</button></div>';
       if(!GEN){ const l=d.lines[SC];
-        h+='<div class="escard" id="escard"><div class="ewd">'+l.words.map(w=>w.r?'<span class="w gone'+(ED.rest[w.r]?' on':'')+'" data-r="'+w.r+'">'+esc(w.w)+'</span>':'<span class="w'+(w.low?' low':'')+'" data-i="'+w.i+'">'+esc(ED.words[w.i]!==undefined?ED.words[w.i]:w.w)+'</span>').join('')+'</div></div>'; } }
+        h+='<div class="escard" id="escard"><div class="ewd">'+l.words.map(w=>w.r?'<span class="w gone'+(ED.rest[w.r]?' on':'')+'" data-r="'+w.r+'">'+esc(w.w)+'</span>':'<span class="w'+(w.low?' low':'')+'" data-i="'+w.i+'">'+esc(ED.words[w.i]!==undefined?ED.words[w.i]:w.w)+'</span>').join('')+'</div></div>';
+        h+='<div id="escm">'+memRows(SC)+'</div>'; } }
     /* скорость ролика (владелец 2026-11-26): меняется при пересборке */
     const SPN={100:'×1',110:'×1.1',125:'×1.25',150:'×1.5'}, spCur=ED.speed!=null?ED.speed:(+d.speed||100);
     const spRow=(d.speeds||[]).length?'<div class="eh2">Скорость ролика</div><div class="ewd" id="edspd">'+d.speeds.map(v=>'<span class="w'+(v===spCur?' on':'')+'" data-sp="'+v+'" style="'+(v===spCur?'background:var(--acc);color:var(--onacc)':'')+'">'+(SPN[v]||('×'+v/100))+'</span>').join('')+'</div><p class="hint">Ускорение делается при пересборке; субтитры, плашки и мемы встанут под новую скорость.</p>':'';
     h+='<div id="edgen" style="display:'+(GEN?'block':'none')+'">'+spRow+'<div class="eh2">Заголовок в начале</div><input class="fld" id="edhook" value="'+esc(ED.hook!==null?ED.hook:(d.hook||''))+'" maxlength="60" placeholder="Нет заголовка — можно вписать свой">'
       +((d.hook_alts||[]).length?'<p class="hint">Режиссёр предлагает ещё (коснитесь — подставить):</p><div class="ewd" id="edhalts">'+d.hook_alts.map((a,k)=>'<span class="w" data-ha="'+k+'">'+esc(a)+'</span>').join('')+'</div>':'');
     if((d.memes||[]).length){ h+='<div class="eh2">Мемы</div><p class="hint">Оранжевые отрезки на ленте — мемы. Убранный мем не вернётся при пересборке.</p>';
-      d.memes.forEach(m=>{ const sw=ED.mswap[m.k];
-        h+='<div class="emr'+(ED.mdrop[m.k]?' off':'')+(sw?' sw':'')+'" data-mk="'+m.k+'"><span>'+(sw?'«'+esc(m.title||'Мем')+'» → «'+esc(sw.title)+'»':esc(m.title||'Мем'))+' <small>· '+fsec2(m.t)+'</small></span><button data-mg="1">▶</button>'
-          +(ED.mdrop[m.k]?'':'<button data-ms="1">'+(sw?'Как было':'Заменить')+'</button>')+'<button data-mx="1">'+(ED.mdrop[m.k]?'Вернуть':'Убрать')+'</button></div><div class="emalt" id="emalt'+m.k+'" style="display:none"></div>'; }); }
+      d.memes.forEach(m=>{ h+=memRow(m); }); }
     if(d.cards.length){ h+='<div class="eh2">Плашки</div><p class="hint">Черта | отделяет главное от подписи, например «25 | минут».</p>'; d.cards.forEach(c=>{ h+='<div class="ecd'+(ED.drop[c.i]?' off':'')+'" data-c="'+c.i+'"><input class="fld" value="'+esc(ED.cards[c.i]!==undefined?ED.cards[c.i]:c.text)+'" maxlength="120"><button class="dc" title="Убрать плашку">✕</button></div>'; }); }
     h+='</div>';
     const keepV=keepV0;
@@ -2978,7 +2983,8 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
           const k=sceneAt(t); if(k!==lastK){ lastK=k; tick(); $$('#fst .fsg').forEach(x=>x.classList.toggle('on',+x.dataset.sc===k)); }
           if(!touching) arm(); }); },{passive:true});
       // касание кадра — сюда; касание мема — «Общие», там «Убрать»
-      tr.addEventListener('click',e=>{ const mm=e.target.closest('.fsm'); if(mm){ GEN=true; build(); return; }
+      tr.addEventListener('click',e=>{ const mm=e.target.closest('.fsm'); if(mm){ const m=(d.memes||[]).find(x=>x.k===+mm.dataset.mm);
+          GEN=false; if(m) SC=memScene(m); build(); const r=$('#escm .emr'); if(r) r.scrollIntoView({block:'nearest'}); return; }
         const r=tr.getBoundingClientRect(), t=Math.max(0,Math.min(dur(),(e.clientX-r.left)/PPS)), k=sceneAt(t), st=starts[k]+0.02;
         try{ v.currentTime=st; }catch(er){} glide(st); label(st); if(!GEN&&k!==SC){ SC=k; showScene(); } });
       lay(); roll(v.currentTime||0); label(v.currentTime||0); }
@@ -2987,6 +2993,7 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
       const l=d.lines[SC], w0=l.words.find(x=>x.t!=null);
       const box=document.createElement('div'); box.innerHTML='<div class="escard" id="escard"><div class="ewd">'+l.words.map(w=>w.r?'<span class="w gone'+(ED.rest[w.r]?' on':'')+'" data-r="'+w.r+'">'+esc(w.w)+'</span>':'<span class="w'+(w.low?' low':'')+'" data-i="'+w.i+'">'+esc(ED.words[w.i]!==undefined?ED.words[w.i]:w.w)+'</span>').join('')+'</div></div>';
       const nw=box.firstChild; old.replaceWith(nw); bindWords(nw); closeBar();
+      const cm=$('#escm'); if(cm){ cm.innerHTML=memRows(SC); bindMems(cm); }
       $$('#fst .fsg').forEach(x=>x.classList.toggle('on',+x.dataset.sc===SC));
       const nb=$('#edov .enav b'); if(nb) nb.innerHTML='Сцена '+(SC+1)+' <small>из '+d.lines.length+'</small>'; }
     const goSc=k=>{ GEN=false; SC=Math.max(0,Math.min(d.lines.length-1,k)); build();
@@ -2994,11 +3001,12 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
     $('#escp').onclick=()=>GEN?goSc(SC):goSc(SC-1); $('#escn').onclick=()=>GEN?goSc(SC):goSc(SC+1);
     $('#egen').onclick=()=>{ GEN=!GEN; build(); };
     tlSetup();
-    eb.querySelectorAll('.emr').forEach(r=>{ const k=+r.dataset.mk, m=(d.memes||[]).find(x=>x.k===k);
+    bindMems(eb);
+    function bindMems(root){ root.querySelectorAll('.emr').forEach(r=>{ const k=+r.dataset.mk, m=(d.memes||[]).find(x=>x.k===k);
       r.querySelector('[data-mx]').onclick=()=>{ snap(); if(ED.mdrop[k]) delete ED.mdrop[k]; else ED.mdrop[k]=1; build(); };
       r.querySelector('[data-mg]').onclick=()=>{ const v=$('#edv'); if(v&&m){ try{ v.currentTime=m.t+0.05; v.play(); }catch(e){} } };
       const ms=r.querySelector('[data-ms]'); if(ms) ms.onclick=async()=>{ if(ED.mswap[k]){ snap(); delete ED.mswap[k]; build(); return; }
-        const box=$('#emalt'+k); if(box.style.display!=='none'){ box.style.display='none'; return; }
+        const box=r.nextElementSibling; if(box.style.display!=='none'){ box.style.display='none'; return; }
         box.style.display='block'; box.innerHTML='<div class="hint">Подбираю мемы к этому месту…</div>';
         let a; try{ a=(await api('/api/edit/'+EDJ+'/meme_alts?k='+k)).alts||[]; }catch(e){ box.innerHTML='<div class="hint">Не получилось: '+esc(e.message)+'</div>'; return; }
         if(!a.length){ box.innerHTML='<div class="hint">Других подходящих мемов не нашлось.</div>'; return; }
@@ -3006,7 +3014,7 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
         box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{ const x=a[+b.dataset.pv], o=document.createElement('div'); o.className='emv';
           o.innerHTML='<video playsinline autoplay controls src="'+(API||API0)+x.url+'"></video><button>Закрыть</button>'; ov.appendChild(o);
           o.querySelector('button').onclick=()=>o.remove(); });
-        box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ const x=a[+b.dataset.pk]; snap(); ED.mswap[k]={id:x.id,title:x.title||'Мем'}; build(); }); }; });
+        box.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ const x=a[+b.dataset.pk]; snap(); ED.mswap[k]={id:x.id,title:x.title||'Мем'}; build(); }); }; }); }
     const card=$('#escard'); if(card){ let sx=null; card.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; },{passive:true});
       card.addEventListener('touchend',e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>60) goSc(SC+(dx<0?1:-1)); }); }
     upd(); };
