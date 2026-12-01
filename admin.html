@@ -200,33 +200,63 @@ async function aAds(d){ d=d||await api('/api/admin/ads');
   $('#aAdGo').onclick=async()=>{ const n=$('#aAdN').value.trim(); if(!n) return toast('Напишите, где стоит реклама');
     try{ const r=await apost('/api/admin/ads',{name:n}); try{ await navigator.clipboard.writeText(r.url); toast('✓ Ссылка создана и скопирована'); }catch(_){ toast('✓ Ссылка создана'); } aAds(r); }catch(e){ toast(e.message); } };
   $$('#apane [data-cp]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(b.dataset.cp); b.textContent='Скопировано'; }catch(_){ b.textContent='Не вышло'; } }); }
-let BCI='';       /* картинка рассылки (уменьшенная, data:image/jpeg) */
-async function aBc(){ BCI=''; $('#apane').innerHTML=`<div class="box glass"><h4>Сообщение всем</h4><div class="note" style="margin:0 0 8px">Придёт каждому, кто запускал бота. Можно добавить картинку и кнопку со ссылкой. Жирный текст: **вот так**. Сначала отправьте себе на пробу.</div>
-    <textarea class="ainp" id="aBcT" style="min-height:130px" placeholder="Текст сообщения"></textarea>
-    <input type="file" id="aBcF" accept="image/png,image/jpeg" style="display:none">
-    <img id="aBcP" alt="" style="display:none;width:100%;max-height:260px;object-fit:contain;border-radius:14px;margin-top:10px;background:rgba(255,255,255,.05)">
-    <button class="pbtn" id="aBcPick" style="background:rgba(255,255,255,.1);color:inherit">🖼 Добавить картинку</button>
-    <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Надпись на кнопке (не обязательно)">
-    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка кнопки: https://…">
-    <button class="pbtn" id="aBcTest" style="background:rgba(255,255,255,.1);color:inherit">Отправить себе на пробу</button>
-    <button class="pbtn" id="aBcGo">Отправить всем</button></div>`;
-  const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#aBcF');
-  pick.onclick=()=>{ if(BCI){ BCI=''; prev.style.display='none'; inp.value=''; pick.textContent='🖼 Добавить картинку'; } else inp.click(); };
-  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const im=new Image(), u=URL.createObjectURL(f);
+/* Рассылка (владелец 2026-12-01): текст, картинка или видео, кнопка; отправленное можно изменить или удалить у всех */
+let BCM=null, BCE=null;       /* BCM — загруженный файл {kind,url}; BCE — рассылка, которую правим */
+const bcBtn='background:rgba(255,255,255,.1);color:inherit';
+function bcForm(pre){ const e=pre||{}; return `<textarea class="ainp" id="aBcT" style="min-height:130px" placeholder="Текст сообщения">${esc(e.text||'')}</textarea>
+    <input type="file" id="aBcF" accept="image/png,image/jpeg,video/mp4,video/quicktime" style="display:none">
+    <div id="aBcP" style="display:none;margin-top:10px"></div>
+    <button class="pbtn" id="aBcPick" style="${bcBtn}">${e.kind?'🔁 Заменить картинку или видео':'🖼 Добавить картинку или видео'}</button>
+    <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Надпись на кнопке (не обязательно)" value="${esc(e.btn_text||'')}">
+    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка кнопки: https://…" value="${esc(e.btn_url||'')}">`; }
+function bcBind(){ BCM=null; const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#aBcF'), t0=pick.textContent;
+  const up=async(blob,kind,url)=>{ pick.disabled=true; pick.textContent='Загружаю…';
+    try{ const r=await api('/api/admin/bc_media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
+      BCM={kind:r.kind}; prev.innerHTML=r.kind==='video'?'<video src="'+url+'" controls playsinline style="width:100%;max-height:260px;border-radius:14px;background:#000"></video>'
+        :'<img src="'+url+'" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:rgba(255,255,255,.05)">';
+      prev.style.display='block'; pick.textContent='✕ Убрать файл'; }catch(e){ toast(e.message); pick.textContent=t0; }
+    pick.disabled=false; };
+  pick.onclick=()=>{ if(BCM){ BCM=null; prev.style.display='none'; prev.innerHTML=''; inp.value=''; pick.textContent=t0; } else inp.click(); };
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const u=URL.createObjectURL(f);
+    if(f.type.startsWith('video/')){ if(f.size>50*1048576){ toast('Видео тяжелее 50 МБ'); return; } up(f,'video',u); return; }
+    const im=new Image();        /* картинка уменьшается до 1600 px: быстрее уходит и не упирается в лимит */
     im.onload=()=>{ const k=Math.min(1,1600/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height); BCI=c.toDataURL('image/jpeg',0.9); URL.revokeObjectURL(u);
-      prev.src=BCI; prev.style.display='block'; pick.textContent='✕ Убрать картинку'; };
-    im.onerror=()=>{ URL.revokeObjectURL(u); toast('Картинка не открылась, нужен JPG или PNG'); }; im.src=u; };
-  const body=()=>{ const t=$('#aBcT').value.trim(), bt=$('#aBcBt').value.trim(), bu=$('#aBcBu').value.trim();
-    if(t.length<3 && !BCI){ toast('Напишите сообщение или добавьте картинку'); return null; }
-    if(!!bt!==!!bu){ toast('Для кнопки нужны и надпись, и ссылка'); return null; }
-    return {text:t,image:BCI,btn_text:bt,btn_url:bu}; };
-  const busy=(b,on,t)=>{ b.disabled=on; if(on){ b.dataset.t=b.textContent; b.textContent=t; } else b.textContent=b.dataset.t; };
-  $('#aBcTest').onclick=async()=>{ const b=body(); if(!b) return; const el=$('#aBcTest'); busy(el,true,'Отправляю…');
-    try{ await apost('/api/admin/broadcast',Object.assign(b,{test:true})); toast('✓ Проба ушла вам в чат с ботом'); }catch(e){ toast(e.message); } busy(el,false); };
-  $('#aBcGo').onclick=async()=>{ const b=body(); if(!b) return;
-    if(!await aConfirm('Отправить это сообщение ВСЕМ пользователям бота?')) return; const el=$('#aBcGo'); busy(el,true,'Отправляю…');
-    try{ const r=await apost('/api/admin/broadcast',b); toast('✓ Рассылка пошла: '+r.to+' чел.'); aBc(); return; }catch(e){ toast(e.message); } busy(el,false); }; }
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); c.toBlob(bl=>{ if(bl) up(bl,'photo',URL.createObjectURL(bl)); else toast('Картинка не обработалась'); },'image/jpeg',0.9); };
+    im.onerror=()=>toast('Картинка не открылась, нужен JPG или PNG'); im.src=u; }; }
+function bcBody(needText){ const t=$('#aBcT').value.trim(), bt=$('#aBcBt').value.trim(), bu=$('#aBcBu').value.trim();
+  if(needText && t.length<3 && !BCM){ toast('Напишите сообщение или добавьте файл'); return null; }
+  if(!!bt!==!!bu){ toast('Для кнопки нужны и надпись, и ссылка'); return null; }
+  return {text:t,media:!!BCM,btn_text:bt,btn_url:bu}; }
+const bcBusy=(b,on,t)=>{ b.disabled=on; if(on){ b.dataset.t=b.textContent; b.textContent=t; } else b.textContent=b.dataset.t; };
+async function aBc(){ BCE=null; $('#apane').innerHTML=`<div class="box glass"><h4>Сообщение всем</h4><div class="note" style="margin:0 0 8px">Придёт каждому, кто запускал бота. Можно добавить картинку или видео и кнопку со ссылкой. Жирный текст: **вот так**. Сначала отправьте себе на пробу.</div>
+    ${bcForm()}<button class="pbtn" id="aBcTest" style="${bcBtn}">Отправить себе на пробу</button><button class="pbtn" id="aBcGo">Отправить всем</button></div>
+    <div class="box glass"><h4>Отправленные</h4><div id="aBcL"><div class="empty">Загружаю…</div></div></div>`;
+  bcBind();
+  $('#aBcTest').onclick=async()=>{ const b=bcBody(true); if(!b) return; const el=$('#aBcTest'); bcBusy(el,true,'Отправляю…');
+    try{ await apost('/api/admin/broadcast',Object.assign(b,{test:true})); toast('✓ Проба ушла вам в чат с ботом'); }catch(e){ toast(e.message); } bcBusy(el,false); };
+  $('#aBcGo').onclick=async()=>{ const b=bcBody(true); if(!b) return;
+    if(!await aConfirm('Отправить это сообщение ВСЕМ пользователям бота?')) return; const el=$('#aBcGo'); bcBusy(el,true,'Отправляю…');
+    try{ const r=await apost('/api/admin/broadcast',b); toast('✓ Рассылка пошла: '+r.to+' чел.'); aBc(); return; }catch(e){ toast(e.message); } bcBusy(el,false); };
+  bcList(); }
+async function bcList(){ const box=$('#aBcL'); if(!box) return; let d; try{ d=await api('/api/admin/bcasts'); }catch(e){ box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'; return; }
+  const KN={photo:'🖼 картинка',video:'🎬 видео','':'текст'}, ST={sending:'отправляется…',deleted:'удалена у всех',sent:''};
+  box.innerHTML=d.items.map(x=>`<div class="arow" style="display:block;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)">
+     <div class="note" style="margin:0 0 4px">${fdt(x.created)} · ${KN[x.kind]||x.kind} · доставлено ${+x.ok} из ${+x.total}${x.edited?' · изменена '+fdt(x.edited):''}${ST[x.state]?' · <b>'+ST[x.state]+'</b>':''}</div>
+     <div style="white-space:pre-wrap;word-break:break-word;${x.state==='deleted'?'opacity:.45':''}">${esc((x.text||'(без текста)').slice(0,220))}${(x.text||'').length>220?'…':''}</div>
+     ${x.btn_text?'<div class="note" style="margin:4px 0 0">кнопка: '+esc(x.btn_text)+'</div>':''}
+     ${x.can_edit?`<div style="display:flex;gap:8px;margin-top:8px"><button class="pbtn" data-be="${x.id}" style="margin:0;${bcBtn}">Изменить</button>${x.can_delete?`<button class="pbtn" data-bd="${x.id}" style="margin:0;background:rgba(255,80,80,.18);color:#ff9a9a">Удалить у всех</button>`:''}</div>${x.can_delete?'':'<div class="note" style="margin:6px 0 0">Старше 48 часов: Telegram уже не даёт удалить, изменить можно.</div>'}`:''}
+   </div>`).join('') || '<div class="empty">Рассылок ещё не было. Здесь появятся отправленные, их можно будет изменить или удалить у всех.</div>';
+  box.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>bcEdit(d.items.find(x=>x.id===+b.dataset.be)));
+  box.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{ if(!await aConfirm('Удалить это сообщение у ВСЕХ получателей? Вернуть будет нельзя.')) return;
+    bcBusy(b,true,'Удаляю…'); try{ const r=await apost('/api/admin/bcast_delete',{id:+b.dataset.bd}); toast('✓ Удаляю у '+r.to+' чел., итог пришлю в чат'); setTimeout(bcList,4000); }catch(e){ toast(e.message); bcBusy(b,false); } }); }
+function bcEdit(x){ if(!x) return; BCE=x; $('#apane').innerHTML=`<div class="box glass"><h4>Изменить рассылку</h4>
+    <div class="note" style="margin:0 0 8px">Отправлена ${fdt(x.created)}, получили ${+x.ok} чел. Изменения появятся у всех, новое сообщение людям не придёт.${x.kind?'':' К сообщению без картинки картинку добавить нельзя.'}</div>
+    ${bcForm(x)}<button class="pbtn" id="aBcSave">Сохранить у всех</button><button class="pbtn" id="aBcBack" style="${bcBtn}">Назад</button></div>`;
+  bcBind(); if(!x.kind) $('#aBcPick').style.display='none';
+  $('#aBcBack').onclick=aBc;
+  $('#aBcSave').onclick=async()=>{ const b=bcBody(false); if(!b) return; if(!await aConfirm('Изменить это сообщение у ВСЕХ получателей?')) return;
+    const el=$('#aBcSave'); bcBusy(el,true,'Меняю…');
+    try{ const r=await apost('/api/admin/bcast_edit',Object.assign(b,{id:x.id})); toast('✓ Меняю у '+r.to+' чел., итог пришлю в чат'); aBc(); return; }catch(e){ toast(e.message); } bcBusy(el,false); }; }
 
 if(tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor('#090a0d'); tg.setBackgroundColor('#090a0d'); }catch(e){} }
 if(!tg) $('#apane').innerHTML='<div class="empty">Кабинет открывается из бота: команда /admin → «Открыть кабинет».</div>', aTabs();
