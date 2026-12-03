@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='4da61bee9a';
+(function(){ var B='57f0adb1c0';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -1815,6 +1815,15 @@ li::before{content:'';display:inline-block;width:14px;height:14px;border-radius:
 .anim .hand svg path{stroke-dasharray:var(--len,2000px) 99999px;animation:hw-draw var(--d) cubic-bezier(.4,.1,.4,1) both}
 @keyframes hw-draw{from{stroke-dashoffset:var(--len,2000px)}to{stroke-dashoffset:0}}
 
+/* редактор, порядок и кнопки (владелец 2026-12-03): три вкладки; всё, что нажимается, — лаймовое с обводкой, слова — серые плитки */
+#edov .etab{display:flex;gap:4px;margin:10px 0 10px;padding:4px;border-radius:16px;background:rgba(255,255,255,.06)}
+#edov .etab button{flex:1;min-width:0;height:42px;border-radius:12px;font-size:14.5px;font-weight:800;color:var(--mut);background:transparent}
+#edov .etab button.on{background:var(--acc);color:var(--onacc)}
+#edov .enav{justify-content:space-between}
+#edov .w.opt{padding:10px 16px;border-radius:12px;background:var(--acc-a1);border:1.5px solid var(--acc);color:var(--acc);font-weight:800;font-size:15px;cursor:pointer}
+#edov .w.opt.on{background:var(--acc);color:var(--onacc)}
+#edov .emr button,#edov .ecd button,#edov .emalt .ea button,#edov .evt button,#edov .enav button{background:var(--acc-a1);border:1.5px solid var(--acc);color:var(--acc);font-weight:800}
+#edov .evt button.on,#edov .emalt .ea button.pri{background:var(--acc);color:var(--onacc)}
 </style>
 </head>
 <body>
@@ -2765,7 +2774,7 @@ loadState(); tplLoad();
 /* Правка готового ролика (2026-11-19): слова по строкам (сомнительные — жёлтым), заголовок, плашки. Бесплатно, до трёх раз. */
 let EDJ=null, ED={words:{},cards:{},drop:{},hook:null};
 function edClose(){ $('#edov').classList.remove('on','typing'); EDJ=null; }
-async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{},hook:null,cut:{},restore:{},kon:{},koff:{},all:{},learn:{},rest:{},pl:{cap:{},card:{},hook:{}},mdrop:{},mswap:{},speed:null,music:null}); ED=fresh(); let HIST=[], SC=0, GEN=false, MV=false;
+async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{},hook:null,cut:{},restore:{},kon:{},koff:{},all:{},learn:{},rest:{},pl:{cap:{},card:{},hook:{}},mdrop:{},mswap:{},speed:null,music:null}); ED=fresh(); let HIST=[], SC=0, GEN=false, MV=false, TAB='text';
   let ov=$('#edov'); if(!ov){ ov=document.createElement('div'); ov.id='edov'; document.body.appendChild(ov); }
   ov.innerHTML='<div class="eh"><b>Править ролик</b><button id="edx">Закрыть</button></div><div class="eb"><div class="empty">Загружаю…</div></div>'; ov.classList.add('on');
   $('#edx').onclick=edClose;
@@ -2793,14 +2802,15 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
     function memRows(k){ return (d.memes||[]).filter(m=>memScene(m)===k).map(memRow).join(''); }
     /* правка в «Общих» (убрать, заменить, вернуть) не уводит наверх: место прокрутки сохраняется (владелец 2026-11-23);
        наверх — только при переходе между сценами и «Общими». Запоминаем ДО того, как вынуть видео (страница короче) */
-    const oldEb=ov.querySelector('.eb'), keepTop=(oldEb&&LASTGEN===GEN)?oldEb.scrollTop:0; LASTGEN=GEN;
+    if(!GEN) TAB='text'; else if(TAB==='text') TAB='look';      // три вкладки (владелец 2026-12-03): Текст, Оформление, Ролик
+    const oldEb=ov.querySelector('.eb'), keepTop=(oldEb&&LASTGEN===TAB)?oldEb.scrollTop:0; LASTGEN=TAB;
     const keepV0=$('#edv'); if(keepV0) keepV0.remove();      // тот же ролик — без перезагрузки
     ov.innerHTML='<div class="eh"><b>Редактирование</b><button class="undo" id="edun" title="Шаг назад">↶</button><button id="edx">Закрыть</button></div><div class="eb"></div>';
     $('#edx').onclick=edClose; const eb=ov.querySelector('.eb'); ov.classList.toggle('gen',!!GEN); ov.classList.remove('typing');
     let h=(d.url?'<div class="estk"><div class="evw'+(MV?' mv':'')+'"><div class="evbox"><video id="edv" controls playsinline preload="auto" src="'+(API||API0)+d.url+'"></video><div class="etc" id="etc">0:00,0</div><div class="epl" id="epl"></div></div></div><!--STRIP--></div>'
          +(d.layout?'<div class="evt">'+(MV?'<button id="edpp">▶ Смотреть</button>':'')+'<button id="edmv" class="'+(MV?'on':'')+'">'+(MV?'Готово':'Двигать подписи, плашки, заголовок')+'</button></div>'
            +(MV?'<p class="hint">На паузе рамки можно тянуть пальцем. ✕ — вернуть место программе.</p>':''):''):'')
-         +'<p class="hint hint1">Коснитесь слова: исправить, убрать, выделить'+(low?' · жёлтые — сомнительные':'')+(restN?' · пунктир — вырезанное':'')+'</p>';
+         +(GEN?'':'<p class="hint hint1">Коснитесь слова: исправить, убрать, выделить'+(low?' · жёлтые — сомнительные':'')+(restN?' · пунктир — вырезанное':'')+'</p>');
     { const N=d.lines.length; if(SC>=N) SC=N-1; if(SC<0) SC=0;
       const t0=l=>{ const w=l.words.find(x=>x.t!=null); return w?w.t:l.t; }, ends=d.lines.map((l,k)=>k+1<N?t0(d.lines[k+1]):(t0(l)+l.words.reduce((a,x)=>a+(x.d||0),0)+0.3));
       const tot=Math.max(0.1,ends[N-1]-t0(d.lines[0]));
@@ -2811,23 +2821,24 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
         +'</div><i class="fsp"></i></div></div><i class="fsc"></i></div>'
         +'<div class="etime"><span id="etnow">0:00,0</span><span id="etdur"></span></div>';
       h=h.indexOf('<!--STRIP-->')>=0?h.replace('<!--STRIP-->',sh):h+sh;
-      h+='<div class="enav"><button id="escp" aria-label="Предыдущая сцена">‹</button><b>'+(GEN?'Общие настройки':'Сцена '+(SC+1)+' <small>из '+N+'</small>')+'</b><button id="escn" aria-label="Следующая сцена">›</button><button id="egen" class="'+(GEN?'on':'')+'">Общие</button></div>';
+      h+='<div class="etab">'+[['text','Текст'],['look','Оформление'],['video','Ролик']].map(x=>'<button data-tab="'+x[0]+'" class="'+(TAB===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';
+      h+='<div class="enav"'+(GEN?' style="display:none"':'')+'><button id="escp" aria-label="Предыдущая сцена">‹</button><b>Сцена '+(SC+1)+' <small>из '+N+'</small></b><button id="escn" aria-label="Следующая сцена">›</button></div>';
       if(!GEN){ const l=d.lines[SC];
         h+='<div class="escard" id="escard"><div class="ewd">'+l.words.map(w=>w.r?'<span class="w gone'+(ED.rest[w.r]?' on':'')+'" data-r="'+w.r+'">'+esc(w.w)+'</span>':'<span class="w'+(w.low?' low':'')+'" data-i="'+w.i+'">'+esc(ED.words[w.i]!==undefined?ED.words[w.i]:w.w)+'</span>').join('')+'</div></div>';
         h+='<div id="escm">'+memRows(SC)+'</div>'; } }
     /* скорость ролика (владелец 2026-11-26): меняется при пересборке */
     const SPN={100:'×1',110:'×1.1',125:'×1.25',150:'×1.5'}, spCur=ED.speed!=null?ED.speed:(+d.speed||100);
-    const spRow=(d.speeds||[]).length?'<div class="eh2">Скорость ролика</div><div class="ewd" id="edspd">'+d.speeds.map(v=>'<span class="w'+(v===spCur?' on':'')+'" data-sp="'+v+'" style="'+(v===spCur?'background:var(--acc);color:var(--onacc)':'')+'">'+(SPN[v]||('×'+v/100))+'</span>').join('')+'</div><p class="hint">Ускорение делается при пересборке; субтитры, плашки и мемы встанут под новую скорость.</p>':'';
+    const spRow=(d.speeds||[]).length?'<div class="eh2">Скорость ролика</div><div class="ewd" id="edspd">'+d.speeds.map(v=>'<span class="w opt'+(v===spCur?' on':'')+'" data-sp="'+v+'" style="'+(v===spCur?'background:var(--acc);color:var(--onacc)':'')+'">'+(SPN[v]||('×'+v/100))+'</span>').join('')+'</div><p class="hint">Ускорение делается при пересборке; субтитры, плашки и мемы встанут под новую скорость.</p>':'';
     /* музыка (владелец 2026-12-01): убрать или вернуть при пересборке */
     const mu0=d.music||'off', muCur=ED.music!=null?ED.music:mu0, muSt=on=>on?'background:var(--acc);color:var(--onacc)':'';
-    const muRow='<div class="eh2">Музыка</div><div class="ewd" id="edmus"><span class="w'+(muCur!=='off'?' on':'')+'" data-mu="on" style="'+muSt(muCur!=='off')+'">'+(mu0!=='off'?'С музыкой':'Добавить музыку')+'</span>'
-      +'<span class="w'+(muCur==='off'?' on':'')+'" data-mu="off" style="'+muSt(muCur==='off')+'">Без музыки</span></div><p class="hint">Музыка убирается или возвращается при пересборке. Голос, звуки и мемы остаются.</p>';
-    h+='<div id="edgen" style="display:'+(GEN?'block':'none')+'">'+spRow+muRow+'<div class="eh2">Заголовок в начале</div><input class="fld" id="edhook" value="'+esc(ED.hook!==null?ED.hook:(d.hook||''))+'" maxlength="60" placeholder="Нет заголовка — можно вписать свой">'
-      +((d.hook_alts||[]).length?'<p class="hint">Режиссёр предлагает ещё (коснитесь — подставить):</p><div class="ewd" id="edhalts">'+d.hook_alts.map((a,k)=>'<span class="w" data-ha="'+k+'">'+esc(a)+'</span>').join('')+'</div>':'');
+    const muRow='<div class="eh2">Музыка</div><div class="ewd" id="edmus"><span class="w opt'+(muCur!=='off'?' on':'')+'" data-mu="on" style="'+muSt(muCur!=='off')+'">'+(mu0!=='off'?'С музыкой':'Добавить музыку')+'</span>'
+      +'<span class="w opt'+(muCur==='off'?' on':'')+'" data-mu="off" style="'+muSt(muCur==='off')+'">Без музыки</span></div><p class="hint">Музыка убирается или возвращается при пересборке. Голос, звуки и мемы остаются.</p>';
+    h+='<div id="edgen" style="display:'+(GEN?'block':'none')+'"><div style="display:'+(TAB==='video'?'block':'none')+'">'+spRow+muRow+'</div><div style="display:'+(TAB==='look'?'block':'none')+'"><div class="eh2">Заголовок в начале</div><input class="fld" id="edhook" value="'+esc(ED.hook!==null?ED.hook:(d.hook||''))+'" maxlength="60" placeholder="Нет заголовка — можно вписать свой">'
+      +((d.hook_alts||[]).length?'<p class="hint">Режиссёр предлагает ещё (коснитесь — подставить):</p><div class="ewd" id="edhalts">'+d.hook_alts.map((a,k)=>'<span class="w opt" data-ha="'+k+'">'+esc(a)+'</span>').join('')+'</div>':'');
     if((d.memes||[]).length){ h+='<div class="eh2">Мемы</div><p class="hint">Оранжевые отрезки на ленте — мемы. Убранный мем не вернётся при пересборке.</p>';
       d.memes.forEach(m=>{ h+=memRow(m); }); }
     if(d.cards.length){ h+='<div class="eh2">Плашки</div><p class="hint">Черта | отделяет главное от подписи, например «25 | минут».</p>'; d.cards.forEach(c=>{ h+='<div class="ecd'+(ED.drop[c.i]?' off':'')+'" data-c="'+c.i+'"><input class="fld" value="'+esc(ED.cards[c.i]!==undefined?ED.cards[c.i]:c.text)+'" maxlength="120"><button class="dc" title="Убрать плашку">✕</button></div>'; }); }
-    h+='</div>';
+    h+='</div></div>';
     const keepV=keepV0;
     if(!ov._typing){ ov._typing=1; ov.addEventListener('focusin',e=>{ if(e.target.matches('.fld')) ov.classList.add('typing'); });
       ov.addEventListener('focusout',e=>{ if(e.target.matches('.fld')) setTimeout(()=>{ if(!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('.fld'))) ov.classList.remove('typing'); },120); }); }
@@ -3007,7 +3018,7 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
     const goSc=k=>{ GEN=false; SC=Math.max(0,Math.min(d.lines.length-1,k)); build();
       const v=$('#edv'), l=d.lines[SC], w=l&&l.words.find(x=>x.t!=null); if(v&&w){ try{ v.currentTime=w.t; }catch(e){} } };
     $('#escp').onclick=()=>GEN?goSc(SC):goSc(SC-1); $('#escn').onclick=()=>GEN?goSc(SC):goSc(SC+1);
-    $('#egen').onclick=()=>{ GEN=!GEN; build(); };
+    ov.querySelectorAll('.etab button').forEach(b=>{ b.onclick=()=>{ TAB=b.dataset.tab; GEN=TAB!=='text'; build(); }; });
     tlSetup();
     bindMems(eb);
     function bindMems(root){ root.querySelectorAll('.emr').forEach(r=>{ const k=+r.dataset.mk, m=(d.memes||[]).find(x=>x.k===k);
