@@ -45,6 +45,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 .agrid div{padding:12px 6px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:center;min-width:0}
 .agrid b{display:block;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agrid span{display:block;margin-top:2px;font-size:11.5px;line-height:1.25;color:var(--mut)}.agrid .acc b{color:var(--acc)}
+.adays{padding:6px 12px}.adr{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr 1.5fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.adr:last-child{border-bottom:0}.adr span{text-align:right}.adr span:first-child{text-align:left}.adr.hd{font-size:11.5px;color:var(--mut)}.adr.pay span:last-child{color:var(--acc);font-weight:800}
 .abanner{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:rgba(255,90,90,.14);border:1px solid rgba(255,90,90,.45);color:var(--txt);font-size:15px;text-align:left}
 .achart{display:flex;align-items:flex-end;gap:4px;height:120px;padding:8px 8px 0;border-radius:16px;background:rgba(255,255,255,.04)}
 .achart div{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:1px;position:relative;padding-bottom:16px}
@@ -113,17 +114,22 @@ async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_
   $('#apane').innerHTML=(s.tickets_open?`<button class="abanner" id="aOpenT">💬 Открытых обращений: <b>${s.tickets_open}</b> — ответить ›</button>`:'')
    +`<div class="agrp"><h4>Люди</h4><div class="agrid">${T(s.users,'всего')}${T('+'+s.users_today,'сегодня',1)}${T('+'+s.users_7d,'за 7 дней')}${T(s.active_7d,'монтировали за 7 дн')}${T(s.made_any,'сделали ролик')}${T(s.referred+' / '+s.from_ads,'от друзей / рекламы')}</div></div>
     <div class="agrp"><h4>Монтажи</h4><div class="agrid">${T(s.done_today,'готово сегодня',1)}${T(s.done_7d,'за 7 дней')}${T(s.done_all,'всего')}${T(s.running+' · '+s.queue,'идёт · очередь')}${T(s.fail_7d,'сбоев за 7 дн')}${T(s.subs,'подписок')}</div></div>
-    <div class="agrp"><h4>Деньги</h4><div class="agrid">${T(arub(s.rub_today),'сегодня',1)}${T(arub(s.rub_7d),'за 7 дней')}${T(arub(s.rub_30d),'за 30 дней')}${T(arub(s.rub_all),'всего')}${T(s.payers,'платящих')}${T(s.partners,'партнёров')}</div>
+    <div class="agrp"><h4>Деньги</h4><div class="agrid">${T(arub(s.rub_today),'сегодня · оплат '+(+s.pays_today||0),1)}${T(arub(s.rub_yday),'вчера')}${T(arub(s.rub_7d),'за 7 дней')}${T(arub(s.rub_30d),'за 30 дней')}${T(arub(s.rub_all),'всего')}${T(s.payers,'платящих')}</div>
       ${s.rub_all?'':'<div class="note" style="margin:8px 4px 0">Оплата пока не подключена — цифры появятся с первой оплатой.</div>'}</div>
     <div class="agrp"><h4>14 дней</h4><div class="achart">${s.days.map(d=>`<div title="${d.d}: новых ${d.users}, роликов ${d.done}"><i style="height:${Math.round(d.users/mu*100)}%"></i><u style="height:${Math.round(d.done/md*100)}%"></u><span>${d.d.slice(0,2)}</span></div>`).join('')}</div>
       <div class="note" style="margin:6px 4px 0"><span class="adot a"></span>новые люди (макс. ${mu} в день)<span class="adot b"></span>готовые ролики (макс. ${md})</div></div>
+    <div class="agrp"><h4>По дням</h4><div class="box glass adays"><div class="adr hd"><span>день</span><span>новых</span><span>роликов</span><span>оплат</span><span>сумма</span></div>${s.days.slice().reverse().map(d=>`<div class="adr${d.rub?' pay':''}"><span>${d.d}</span><span>${d.users}</span><span>${d.done}</span><span>${d.pays||0}</span><span>${d.rub?arub(d.rub):'—'}</span></div>`).join('')}</div></div>
+    <div class="agrp"><h4>Оплаты сегодня и вчера</h4>${(s.pay_list||[]).map(p=>`<button class="aperson glass" data-u="${+p.tg_id}"><span><b>${esc(p.who)}</b><small>${esc(p.pkg)} · ${fdt(p.t)}</small></span><span class="am"><b>${arub(p.rub)}</b></span></button>`).join('')||'<div class="empty">За сегодня и вчера оплат не было</div>'}</div>
+    <div class="agrp"><h4>Суфлёр</h4><div class="agrid">${T(s.prompter.recs_today,'записей сегодня',1)}${T(s.prompter.recs_7d,'записей за 7 дней')}${T(s.prompter.recs_all,'записей всего')}${T(s.prompter.opens_today,'открыли сегодня')}${T(s.prompter.opens_7d,'открыли за 7 дней')}${T(s.prompter.users_7d+' / '+s.prompter.users_all,'человек за 7 дн / всего')}</div>
+      ${s.prompter.people.map((u,i)=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${i+1}. ${esc(u.who)}</b><small>открывал ${+u.opens} · последний раз ${fdt(u.last)}</small></span><span class="am"><b>${+u.recs}</b><small>записей</small></span></button>`).join('')||'<div class="empty">Суфлёром пока никто не пользовался</div>'}
+      <div class="note" style="margin:8px 4px 0">Учёт суфлёра ведётся с 4 декабря, раньше открытия и записи не сохранялись.</div></div>
     <button class="pbtn ghost" id="aRef">Обновить</button>`;
-  $('#aRef').onclick=renderAdmin; const o=$('#aOpenT'); if(o) o.onclick=()=>{ ATAB='tix'; AT_ST='open'; renderAdmin(); }; }
+  $('#aRef').onclick=renderAdmin; aWho(); const o=$('#aOpenT'); if(o) o.onclick=()=>{ ATAB='tix'; AT_ST='open'; renderAdmin(); }; }
 /* Лидеры (владелец 2026-11-30): кто приглашает, как идут приглашённые, кто больше всех монтирует. Период один на весь экран. */
 async function aTop(){ const d=await api('/api/admin/leaders?days='+ATOP), c=d.came, s=d.src;
   const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`, pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
   const row=(i,u,sub,val,lbl)=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${i+1}. ${esc(u.who)}</b><small>${sub}</small></span><span class="am"><b>${val}</b><small>${lbl}</small></span></button>`;
-  $('#apane').innerHTML=`<div class="achips">${[[7,'7 дней'],[30,'30 дней'],[0,'Всё время']].map(([k,n])=>`<button class="${k===ATOP?'on':''}" data-top="${k}">${n}</button>`).join('')}</div>
+  $('#apane').innerHTML=`<div class="achips">${[[1,'Сутки'],[7,'7 дней'],[30,'30 дней'],[0,'Всё время']].map(([k,n])=>`<button class="${k===ATOP?'on':''}" data-top="${k}">${n}</button>`).join('')}</div>
     <div class="agrp"><h4>Откуда пришли новые люди</h4><div class="agrid a4">${T(s.all,'всего новых')}${T(s.friends,'от друзей<br>'+pc(s.friends,s.all),1)}${T(s.ads,'из рекламы<br>'+pc(s.ads,s.all))}${T(s.self,'сами<br>'+pc(s.self,s.all))}</div></div>
     <div class="agrp"><h4>Пришли по приглашению</h4><div class="agrid a4">${T(c.all,'пришло')}${T(c.made,'сделали ролик<br>'+pc(c.made,c.all),1)}${T(c.wait,'ещё не сделали<br>'+pc(c.wait,c.all))}${T(c.paid,'купили<br>'+pc(c.paid,c.all))}</div></div>
     <div class="agrp"><h4>Кто приглашает${d.inviters_total?' · всего '+d.inviters_total+' чел.':''}</h4>${d.inviters.map((u,i)=>row(i,u,`сделали ролик ${+u.made} из ${+u.invited}${u.paid?' · купили '+(+u.paid):''}`,+u.invited,'привёл')).join('')||'<div class="empty">За это время никто никого не привёл</div>'}</div>
@@ -181,8 +187,8 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
     act('/partner',{kind:k,pct},'✓ Готово, человеку пришло сообщение'); });
   $('#aSend').onclick=async()=>{ const t=$('#aMsg').value.trim(); if(!t) return toast('Напишите сообщение');
     try{ await apost('/api/admin/user/'+tg+'/message',{text:t}); toast('✓ Отправлено'); $('#aMsg').value=''; }catch(e){ toast(e.message); } }; }
-const AEVK=[['','Все'],['new','Новые'],['done','Ролики'],['fail','Сбои'],['support','Обращения'],['pay','Оплаты'],['partner','Партнёры'],['ref','Друзья'],['admin','Мои действия']];
-const AEVI={new:'👋',done:'🎬',fail:'⚠️',support:'💬',pay:'💰',partner:'🤝',ref:'🎁',admin:'🛠'};
+const AEVK=[['','Все'],['new','Новые'],['done','Ролики'],['fail','Сбои'],['support','Обращения'],['pay','Оплаты'],['partner','Партнёры'],['ref','Друзья'],['prompter','Суфлёр'],['admin','Мои действия']];
+const AEVI={new:'👋',done:'🎬',fail:'⚠️',support:'💬',pay:'💰',partner:'🤝',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
 async function aEv(more){ const d=await api('/api/admin/events?limit=50'+(AEV_KIND?'&kind='+AEV_KIND:'')+(more?'&before='+more:''));
   const list=d.events.map(e=>`<div class="aev"><span class="ei">${AEVI[e.kind]||'•'}</span><span><b>${esc(e.kind_name)}</b>${e.who?` · <button class="awho" data-u="${+e.tg_id}">${esc(e.who)}</button>`:''}<small>${esc(e.text)}</small></span><time>${fdt(e.t)}</time></div>`).join('');
   if(more) $('#aEvList').insertAdjacentHTML('beforeend',list);
