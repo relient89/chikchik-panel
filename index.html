@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='7c48527994';
+(function(){ var B='7312e08612';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2538,8 +2538,8 @@ const OPTS=[
   {id:'sfx',name:'Звук плашек',ic:'bell',vals:[['Обычный','короткий звук под голосом'],['Тихий','едва слышен'],['Выкл','плашки появляются беззвучно']],get:()=>['normal','quiet','off'].indexOf(P.sfx),set:v=>{P.sfx=['normal','quiet','off'][v];}},
 
   {id:'prof',name:'Площадка',ic:'phone',vals:D.profiles.map(id=>[PROF[id],'']),get:()=>D.profiles.indexOf(P.profile),set:v=>{P.profile=D.profiles[v];}}];
-const FMT=[['head','Чистая речь','Вырезаю паузы между фразами'],['raw','Как снято','Ничего не вырезаю, только оформляю'],
-  ['es90','Только суть','Из сырой записи убираю паузы, слова-паразиты и всё лишнее, остаётся суть']];
+const FMT=[['head','Чистая речь','Вырезаю паузы и тянущиеся «э-э», «м-м». Все слова остаются'],['raw','Как снято','Ничего не вырезаю, только оформляю'],
+  ['es90','Только суть','Вырезаю паузы, «э-э», «м-м», слова-паразиты, повторы и лишние фразы. Остаётся суть']];
 const fmtOf=()=>(P.fmt==='es60'||P.fmt==='es180')?'es90':P.fmt;      // длину больше не выбирают (04.12): старый выбор читается как «Только суть»
 function popup(anchor, title, items, cur, on){ const p=$('#pop'); p.innerHTML=`<h4>${title}</h4>`; items.forEach((it,i)=>{ const b=document.createElement('button'); b.className=i===cur?'on':'';
   b.innerHTML=`<span class="rd"></span><span>${it[0]}${it[1]?`<small>${it[1]}</small>`:''}</span>`; b.onclick=e=>{ e.stopPropagation(); on(i); hidePop(); render(); if(sheet) renderSheet(); }; p.appendChild(b); });
