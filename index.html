@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='87b2a562c4';
+(function(){ var B='ab384436f6';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -313,6 +313,15 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 #edov .ef button{width:100%;padding:15px;border-radius:16px;background:var(--acc);color:#111;font-weight:800;font-size:16px}
 #edov .ef small{display:block;text-align:center;color:var(--mut);margin-top:6px;font-size:12px}
 #edov .hint{color:var(--mut);font-size:13px;margin:0 2px 6px}
+/* правка ролика в готовом образе (04.12): связка слов = карточка с частями, цветом и кнопкой «Убрать» */
+#edov .lkb{margin:10px 0;padding:10px 12px 4px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--rim)}
+#edov .lkb.off{opacity:.4}#edov .lkb.off .fld{text-decoration:line-through}
+#edov .lkh{display:flex;align-items:center;gap:8px;min-height:44px}#edov .lkh small{color:var(--mut);font-variant-numeric:tabular-nums}
+#edov .lkh span{flex:1;min-width:0;color:var(--mut);font-size:13px}#edov .lkh span.x{text-decoration:line-through}
+#edov .lkh button,#edov .lkc,#edov .lksw{flex:none;min-height:44px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--txt);font-size:14px}
+#edov .lkc i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+#edov .lkr{flex:none;color:var(--mut);font-size:13px;padding:0 6px}
+#edov .lksw.on{background:var(--acc);color:#111;font-weight:700}
 #edov .evw{padding:10px 16px 0;display:flex;justify-content:center}
 /* лента ролика (2026-11-23): сцены по времени, мемы, бегунок — идёт вместе с видео, тянется пальцем */
 #edov .etw{position:relative;margin:14px 0 4px;height:34px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
@@ -2781,6 +2790,60 @@ loadState(); tplLoad();
 
 /* Правка готового ролика (2026-11-19): слова по строкам (сомнительные — жёлтым), заголовок, плашки. Бесплатно, до трёх раз. */
 let EDJ=null, ED={words:{},cards:{},drop:{},hook:null};
+/* Правка ролика в готовом образе (владелец 04.12: «надо с редактированием, чтобы был список вот этого всего»).
+   Список всего, что есть в ролике: связки слов (текст, цвет, убрать), предметы, рубрика, сцена, концовка, слова субтитров, музыка. */
+function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},rubric:null,scene:null,outro:null,music:null};
+  const eb=ov.querySelector('.eb'), tm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  const CN=Object.fromEntries(d.colors), CH={cream:'#f0e8d8',gold:'#f3da76',crim:'#d4244f'}, CO=d.colors.map(c=>c[0]);
+  const cbtn=c=>`<i style="background:${CH[c]||'#fff'}"></i>${esc(CN[c]||c)}`;
+  let h='<div class="hint">Ролик в готовом образе. Поправьте текст, уберите лишнее и нажмите «Пересобрать». Новый ролик придёт в чат, сборка идёт несколько минут.</div>';
+  h+='<div class="eh2">Связки слов</div><div class="hint">Слова, которые появляются крупно. Цвет меняется нажатием.</div>';
+  d.beats.forEach(b=>{ h+=`<div class="lkb" data-k="${b.k}"><div class="lkh"><small>${tm(b.t)}</small><span>${b.object?'предмет: '+esc(b.object):''}</span>`
+      +(b.object?`<button class="lko" aria-pressed="false">Без предмета</button>`:'')+`<button class="lkd" aria-pressed="false">Убрать</button></div>`;
+    b.parts.forEach((p,pi)=>{ h+=`<div class="ecd"><input class="fld" data-p="${b.k}:${pi}" maxlength="${p.max}" value="${esc(p.text)}" aria-label="Текст, ${esc(p.name)}">`
+      +(p.role==='hand'?`<small class="lkr">${esc(p.name)}</small>`:`<button class="lkc" data-p="${b.k}:${pi}" data-c="${p.color}" aria-label="Цвет слова">${cbtn(p.color)}</button>`)+`</div>`; });
+    h+='</div>'; });
+  if(!d.beats.length) h+='<div class="hint">Связок в этом ролике нет.</div>';
+  if(d.rubric||d.scene||d.outro) h+='<div class="eh2">Сцены и надписи</div>';
+  const sec=(id,name,body)=>`<div class="lkb" data-s="${id}"><div class="lkh"><span>${name}</span><button class="lks" aria-pressed="false">Убрать</button></div>${body}</div>`;
+  if(d.rubric) h+=sec('rubric','Рубрика вверху кадра',`<div class="ecd"><input class="fld" id="lkrub" maxlength="24" value="${esc(d.rubric.title)}" aria-label="Название рубрики"></div>`);
+  if(d.scene) h+=sec('scene','Сцена со списком, '+tm(d.scene.t),`<div class="ecd"><input class="fld" id="lksct" maxlength="30" value="${esc(d.scene.title)}" aria-label="Заголовок сцены"></div>`
+      +d.scene.items.map((x,n)=>`<div class="ecd"><input class="fld lksci" data-n="${n}" maxlength="34" value="${esc(x)}" aria-label="Строка списка ${n+1}"></div>`).join(''));
+  if(d.outro) h+=sec('outro','Вопрос в конце',`<div class="ecd"><input class="fld" id="lkout" maxlength="60" value="${esc(d.outro.question)}" aria-label="Вопрос в конце"></div>`);
+  h+='<div class="eh2">Слова в субтитрах</div><div class="hint">Нажмите на слово, чтобы исправить. Исправится и в субтитрах, и в связке.</div>';
+  d.lines.forEach(l=>{ h+=`<div class="eln"><small>${tm(l.t)}</small><div class="ewd">`+l.words.map(w=>`<span class="w" data-i="${w.i}">${esc(w.w)}</span>`).join('')+'</div></div>'; });
+  h+=`<div class="eh2">Музыка</div><div class="ecd"><span style="flex:1">Фоновая музыка</span><button class="lksw${d.music?' on':''}" id="lkmus" aria-pressed="${!!d.music}">${d.music?'Включена':'Выключена'}</button></div>`;
+  eb.innerHTML=h;
+  let ef=ov.querySelector('.ef'); if(!ef){ ef=document.createElement('div'); ef.className='ef'; ov.appendChild(ef); }
+  ef.innerHTML=`<button id="lkgo">Пересобрать</button><small>Осталось правок: ${d.left}</small>`;
+  const W={}; d.lines.forEach(l=>l.words.forEach(w=>{ W[w.i]=w.w; }));
+  const P={}; d.beats.forEach(b=>b.parts.forEach((p,pi)=>{ P[b.k+':'+pi]=p; }));
+  const edits=()=>{ const o={}; if(Object.keys(E.words).length) o.words=E.words; if(Object.keys(E.parts).length) o.parts=E.parts; if(Object.keys(E.colors).length) o.colors=E.colors;
+    const db=Object.keys(E.db).filter(k=>E.db[k]).map(Number), dob=Object.keys(E.dobj).filter(k=>E.dobj[k]).map(Number); if(db.length) o.drop_beats=db; if(dob.length) o.drop_objects=dob;
+    ['rubric','scene','outro'].forEach(k=>{ if(E[k]) o[k]=E[k]; }); if(E.music) o.music=E.music; return o; };
+  const upd=()=>{ const n=Object.keys(edits()).length, b=$('#lkgo'); b.classList.toggle('idle',!n); b.textContent=n?'Пересобрать':'Пересобрать (правок пока нет)'; };
+  eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, dbt=r.querySelector('.lkd'), ob=r.querySelector('.lko');
+    dbt.onclick=()=>{ E.db[k]=!E.db[k]; r.classList.toggle('off',E.db[k]); dbt.textContent=E.db[k]?'Вернуть':'Убрать'; dbt.setAttribute('aria-pressed',!!E.db[k]); upd(); };
+    if(ob) ob.onclick=()=>{ E.dobj[k]=!E.dobj[k]; r.querySelector('.lkh span').classList.toggle('x',E.dobj[k]); ob.textContent=E.dobj[k]?'Вернуть предмет':'Без предмета'; ob.setAttribute('aria-pressed',!!E.dobj[k]); upd(); }; });
+  eb.querySelectorAll('input[data-p]').forEach(inp=>{ inp.oninput=()=>{ const k=inp.dataset.p, v=inp.value.trim(); if(v&&v!==P[k].text) E.parts[k]=v; else delete E.parts[k]; upd(); }; });
+  eb.querySelectorAll('.lkc').forEach(b=>{ b.onclick=()=>{ const k=b.dataset.p, c=CO[(CO.indexOf(b.dataset.c)+1)%CO.length]; b.dataset.c=c; b.innerHTML=cbtn(c); if(c!==P[k].color) E.colors[k]=c; else delete E.colors[k]; upd(); }; });
+  const sget={rubric:()=>{ const v=$('#lkrub').value.trim(); return v&&v!==d.rubric.title?{title:v}:null; },
+    scene:()=>{ const t=$('#lksct').value.trim(), it=[...eb.querySelectorAll('.lksci')].map(x=>x.value.trim()), ch=(t&&t!==d.scene.title)||it.some((x,n)=>x&&x!==d.scene.items[n]); return ch?{title:t||d.scene.title,items:it.map((x,n)=>x||d.scene.items[n])}:null; },
+    outro:()=>{ const v=$('#lkout').value.trim(); return v&&v!==d.outro.question?{question:v}:null; }};
+  eb.querySelectorAll('.lkb[data-s]').forEach(r=>{ const k=r.dataset.s, b=r.querySelector('.lks'); let off=false;
+    const sync=()=>{ E[k]=off?'off':sget[k](); upd(); };
+    b.onclick=()=>{ off=!off; r.classList.toggle('off',off); b.textContent=off?'Вернуть':'Убрать'; b.setAttribute('aria-pressed',off); sync(); };
+    r.querySelectorAll('input').forEach(inp=>{ inp.oninput=sync; }); });
+  eb.querySelectorAll('.w[data-i]').forEach(el=>{ el.onclick=()=>{ if(el.querySelector('input')) return; const i=el.dataset.i, cur=E.words[i]!==undefined?E.words[i]:W[i];
+    el.innerHTML=''; const inp=document.createElement('input'); inp.value=cur; inp.maxLength=40; inp.setAttribute('aria-label','Исправить слово'); el.appendChild(inp); inp.focus();
+    const done=()=>{ const v=inp.value.trim(); if(v&&v!==W[i]) E.words[i]=v; else delete E.words[i]; el.textContent=E.words[i]!==undefined?E.words[i]:W[i]; el.classList.toggle('chg',E.words[i]!==undefined); upd(); };
+    inp.onblur=done; inp.onkeydown=e=>{ if(e.key==='Enter') inp.blur(); }; }; });
+  $('#lkmus').onclick=()=>{ const b=$('#lkmus'), on=!b.classList.contains('on'); b.classList.toggle('on',on); b.textContent=on?'Включена':'Выключена'; b.setAttribute('aria-pressed',on); E.music=on===!!d.music?null:(on?'on':'off'); upd(); };
+  $('#lkgo').onclick=async()=>{ const b=$('#lkgo'), o=edits(); if(!Object.keys(o).length){ toast('Сначала поправьте текст или уберите лишнее, потом «Пересобрать»'); return; }
+    if(d.left<=0){ toast('Правки этого ролика закончились. Смонтируйте его заново.'); return; } b.disabled=true; b.textContent='Отправляю…';
+    try{ await api('/api/edit/'+EDJ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({edits:o})}); toast('Правка принята, новый ролик придёт в чат'); edClose(); }
+    catch(e){ b.disabled=false; upd(); toast(e.message); } };
+  upd(); }
 function edClose(){ $('#edov').classList.remove('on','typing'); EDJ=null; }
 async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{},hook:null,cut:{},restore:{},kon:{},koff:{},all:{},learn:{},rest:{},pl:{cap:{},card:{},hook:{}},mdrop:{},mswap:{},speed:null,music:null}); ED=fresh(); let HIST=[], SC=0, GEN=false, MV=false, TAB='text';
   let ov=$('#edov'); if(!ov){ ov=document.createElement('div'); ov.id='edov'; document.body.appendChild(ov); }
@@ -2788,6 +2851,7 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
   $('#edx').onclick=edClose;
   let d; try{ d=await api('/api/edit/'+jid); }catch(e){ ov.querySelector('.eb').innerHTML='<div class="empty">Не получилось открыть правку: '+esc(e.message)+'</div>'; return; }
   if(!d.editable){ ov.querySelector('.eb').innerHTML='<div class="empty">'+esc(d.why||'Этот ролик править нельзя.')+'</div>'; return; }
+  if(d.look) return lookEdit(d,ov);
   const W={}, R={}; d.lines.forEach(l=>l.words.forEach(w=>{ if(w.r) R[w.r]=w; else W[w.i]=w; }));
   const norm=t=>String(t).replace(/^[\s.,!?;:«»"'()\[\]…—–-]+|[\s.,!?;:«»"'()\[\]…—–-]+$/g,'').toLowerCase();
   const rawcore=t=>String(t).replace(/^[\s.,!?;:«»"'()\[\]…—–-]+|[\s.,!?;:«»"'()\[\]…—–-]+$/g,'');
