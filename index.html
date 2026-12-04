@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='b4c720c19c';
+(function(){ var B='87b2a562c4';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -1948,7 +1948,7 @@ const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== un
 const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const DEF = {style:'tri',profile:'reels',sfx:'normal',pauses:true,fillers:true,filler_words:false,cards:true,captions:true,
   auto:false,lang:'ru',sub_lang:'',music:'off',music_level:'normal',music_pace:'',memes:'off',cap_third:'',cap_places:'',cap_font:'',cap_pair:'',cap_frame:'default',cap_color:'dark',cap_accent:'yellow',cap_main:'',cap_size:100,cap_words:0,card_style:'v_marker',
-  cards_freq:'often',card_size:'compact',card_color:'accent',fmt:'',denoise:false,speed:100,camera:'off',use_font:false,hook:true,ins_mode:'auto',voice:true,retouch:'off',retouch_male:false,beard:false,atmo:''};
+  cards_freq:'often',card_size:'compact',card_color:'accent',fmt:'',denoise:false,speed:100,camera:'off',use_font:false,hook:true,ins_mode:'auto',voice:true,retouch:'off',retouch_male:false,beard:false,atmo:'',ready_look:''};
 let P = {...DEF};
 const Q = new URLSearchParams(location.search);
 { const T = Q.get('theme'); document.documentElement.dataset.theme = D.themes.some(t => t.id === T) ? T : D.themeDefault; }
@@ -1964,6 +1964,10 @@ function readCodeWith(code,CODEC){ const A=D.alphabet; let pos=2; const out={};
 if(!gotPrefs){ gotPrefs = readCode(Q.get('c')); gotFmt = gotPrefs; }
 /* атмосфера в код настроек не входит: приходит в ссылке отдельно (&t=) */
 try{ const t=Q.get('t'); if(['face','warm','back'].includes(t)) P.atmo=t; }catch(e){}
+/* Готовый образ (владелец 04.12): ролик целиком в одном стиле, оформление подобрано. Кнопку видит только тот, кому бот
+   передал o= в адресе (пока владелец). Настройка идёт вне кода настроек, как свет и ретушь */
+const LOOK_OK=Q.has('o'), LOOKS=[['','Выкл','оформление как выбрано в панели'],['obrazy','Образы под смысл','слова разными шрифтами, предметы и сцены по смыслу, музыка']];
+let lookTouched=false; try{ const o=Q.get('o'); if(LOOK_OK && LOOKS.some(x=>x[0]===o)) P.ready_look=o; }catch(e){}
 /* Облако Telegram (своё у каждого пользователя бота): приложение помнит настройки, даже если клиент открыл его
    по общему адресу без кода. Формат выбирают и в чате, поэтому из облака он не берётся и не отправляется, пока его
    не тронули здесь. */
@@ -2004,6 +2008,7 @@ Object.assign(IC,{frm:I('<rect x="3.500" y="6.500" width="17" height="11" rx="3.
 let retTouched=false; const RETOUCH=true;   /* ретушь убрана 2026-11-18 (тяжёлая: +4 мин на минуту ролика); true — вернуть во все версии */
 const TOOLS3=[
   ['format','Формат',()=>IC[P.fmt==='raw'?'raw':'head'],'vid',()=>!!P.fmt],
+  ['look','Образ',()=>IC.star,'look3',()=>!!P.ready_look],
   ['tpl','Мои стили',()=>IC.star,'tpl3',()=>TPL.length>0],
   ['subcol','Цвет',()=>IC.pal,'subcol',()=>!!(P.cap_accent||P.cap_main)],
   ['sub','Субтитры',()=>IC.sub,'sub',()=>!!P.captions],
@@ -2014,9 +2019,10 @@ const TOOLS3=[
   ['memes','Мемы',()=>IC.sm,'memes3',()=>!!P.memes&&P.memes!=='off'],
   ['atmo','Свет',()=>IC.sun,'atmo3',()=>!!P.atmo],
   ['pic','Камера',()=>IC.cam,'pic',()=>P.camera!=='off'||P.speed!==100],
-  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret');
+  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret').filter(t=>LOOK_OK||t[0]!=='look');
+const LOOK_KEEP=['format','look'];      // в готовом образе оформление подобрано: остальные кнопки убраны, чтобы не путать
 function renderTools3(){ if(!UI3) return; const box=$('#tools3'), sl=box.scrollLeft; box.innerHTML='';
-  TOOLS3.forEach(([id,name,ic,sh,on,big])=>{ const b=document.createElement('button'); b.type='button'; const o=on(); b.className='tool3'+(o?' on':'')+(sheet===sh?' cur':'')+(big?' big':''); b.dataset.t=id;
+  TOOLS3.filter(t=>!P.ready_look||LOOK_KEEP.includes(t[0])).forEach(([id,name,ic,sh,on,big])=>{ const b=document.createElement('button'); b.type='button'; const o=on(); b.className='tool3'+(o?' on':'')+(sheet===sh?' cur':'')+(big?' big':''); b.dataset.t=id;
     b.innerHTML=`<i class="t3i" aria-hidden="true">${ic()}</i><span>${name}</span>${big?'<b class="msw" aria-hidden="true"></b>':''}`; if(big) b.setAttribute('aria-pressed',o); b.setAttribute('aria-label',name+(big?(o?': включено':': выключено'):'')); b.onclick=()=>openSheet(sh); box.appendChild(b); });
   box.scrollLeft=sl; }
 /* полоска состава вместо монтажной ленты: основное видео, части, вставки и «+» */
@@ -2116,6 +2122,8 @@ const LST={
   auto3(b){ ltop(b,'<b>Автомонтаж.</b> Стиль субтитров, цвета, шрифт, плашки и заголовок подберу под ваш ролик сам. Понравится — следующие сделаю так же.');
     /* владелец 2026-11-16: здесь только переключатель, без настроек — остальное остаётся как выбрано в панели */
     lfoot(b, P.auto ? 'Включено. Музыка, мемы, вставки и звук — как выбраны в панели снизу.' : 'Выключено: оформление выбираете сами в панели снизу. Включите переключатель вверху — всё подберу я.'); },
+  look3(b){ radios(b,'Готовый образ',LOOKS.map(x=>[x[1],x[2]]),Math.max(0,LOOKS.findIndex(x=>x[0]===(P.ready_look||''))),i=>{ P.ready_look=LOOKS[i][0]; lookTouched=true; },
+    'В готовом образе субтитры, плашки, цвета и заголовок уже подобраны, отдельно их настраивать не нужно. Формат работает как обычно. Ролик до 3 минут, монтаж от 7 до 10 минут на минуту ролика.'); },
   tpl3(b){ tplSheet(b); },
   mus(b){ musicRows(b); },
   atmo3(b){ radios(b,'Свет в ролике',ATMO.map(x=>[x[1],x[2]]),Math.max(0,ATMO.findIndex(x=>x[0]===(P.atmo||''))),i=>{ P.atmo=ATMO[i][0]; atmoTouched=true; },
@@ -2385,7 +2393,7 @@ const stylesWord=n=>n+' '+plural(n,'стиль','стиля','стилей');
 // ---------- шторка ----------
 const SHEETS={sub:{title:'Субтитры',key:'captions'},card:{title:'Плашки',key:'cards'},col:{title:'Цвет текста'},snd:{title:'Звук и площадка'},
   vid:{title:'Ролик'},ret:{title:'Ретушь лица'},snd2:{title:UI3?'Речь':'Звук'},pic:{title:'Камера и скорость'},hk:{title:'Заголовок',key:'hook'},subcol:{title:'Цвет субтитров'},subfnt:{title:'Шрифт субтитров'},ins:{title:'Вставки'},parts:{title:UI3?'Видео ролика':'Части ролика'},
-  auto3:{title:'Сделай красиво',key:'auto'},tpl3:{title:'Мои стили'},subfr:{title:'Обводка и тень'},mus:{title:'Музыка'},memes3:{title:'Мемы'},lang3:{title:'Язык'},atmo3:{title:'Свет'}};
+  auto3:{title:'Сделай красиво',key:'auto'},tpl3:{title:'Мои стили'},subfr:{title:'Обводка и тень'},mus:{title:'Музыка'},memes3:{title:'Мемы'},lang3:{title:'Язык'},atmo3:{title:'Свет'},look3:{title:'Готовый образ'}};
 let sheet=null, deep=null, curGroup=null, curCGroup=null;
 function openSheet(id){ if(UI3 && sheet && sheet!==id) restoreMoved(); tgBack(true); sheet=id; deep=null; $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); noKeep=true; renderSheet(); $('#sbody').scrollTop=0;
   if(id==='subcol') requestAnimationFrame(colPrev);
@@ -2641,7 +2649,7 @@ function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
     if(go && !(AS&&AS.main)){ toast('Сначала добавьте видео в «Части ролика».'); openSheet('parts'); btn.textContent='Смонтировать'; return; }
     if(upBusy){ toast('Дождитесь окончания загрузки файлов.'); return; }
     const was=btn.textContent; btn.textContent=go?'Запускаю…':'Сохраняю…';
-    api('/api/go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),wishes:wish,j:JID(),save_only:!go,extra:(retTouched||atmoTouched)?{...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{})}:undefined})})
+    api('/api/go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),wishes:wish,j:JID(),save_only:!go,extra:(retTouched||atmoTouched||lookTouched)?{...(lookTouched?{ready_look:P.ready_look||''}:{}),...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{})}:undefined})})
       .then(()=>{ btn.textContent=go?'Запущено ✓':'Сохранено ✓'; toast(go?'Монтаж начался. Готовый ролик придёт в чат файлом.':'Настройки сохранены.');
         if(cloud){ try{ cloud.setItem('prefs', prefsCode()); }catch(e){} } if(go) setTimeout(()=>{ try{ tg.close(); }catch(e){} },1800); else setTimeout(()=>{ btn.textContent=was; },2000); })
       .catch(e=>{ toast(e.message); btn.textContent=go?'Смонтировать':'Сохранить';
