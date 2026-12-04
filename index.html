@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='7312e08612';
+(function(){ var B='b4c720c19c';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2108,9 +2108,7 @@ function swRow(o){ const v=Math.max(0,o.get()), dis=o.off&&o.off(); return lrow(
 const OPT=id=>OPTS.find(o=>o.id===id);
 function restoreMoved(){ const w=$('#wish'), h=$('#hookTxt'); if(w && w.parentNode.id==='lstBody') $('.insbody').appendChild(w); if(h && h.parentNode.id==='lstBody') $('#rowsOpts').after(h); }
 const LST={
-  vid(b){ radios(b,'Формат',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ P.fmt=FMT[i][0]; fmtTouched=true; if(P.fmt==='head') P.pauses=true; });
-    const o=OPT('fill'), v=Math.max(0,o.get()), dis=o.off&&o.off();
-    lgroup(b,'Чистка речи',[lrow(IC.mic,'Вырезать «э-э», «м-м»',dis?'в формате «Как снято» ничего не режу':o.vals[v][1],'',()=>{ if(dis) return; o.set(v?0:1); renderSheet(); render(); },{sw:v===1,dis})]);
+  vid(b){ radios(b,'Что вырезать из ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>setFmt(i),'Каждый следующий формат вырезает больше. Отдельно включать паузы и «э-э» не нужно.');
     const po=OPT('prof'), PD=['подпись и кнопки Reels не закроют текст','кнопки TikTok справа и снизу','кнопки Shorts справа','с запасом под любую площадку'];
     radios(b,'Где выйдет ролик',po.vals.map((v,i)=>[v[0],PD[i]||'']),Math.max(0,po.get()),i=>po.set(i),'Подписи и плашки не попадут под кнопки и описание площадки.');
     if(!UI3) langRows(b); },
@@ -2199,7 +2197,7 @@ function renderList(){
   const po=OPTS.find(o=>o.id==='prof');
   lgroup(box,'Ролик',[
     lrow(IC[P.fmt==='raw'?'raw':'head'],'Формат',f?f[2]:'вырезать паузы или оставить как снято',f?f[1]:'выбрать',
-      e=>popup(e.currentTarget,'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ P.fmt=FMT[i][0]; fmtTouched=true; if(P.fmt==='head') P.pauses=true; })),
+      e=>popup(e.currentTarget,'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>setFmt(i))),
     lrow(IC.sub,'Субтитры','',P.captions?st.name:'выкл',()=>openSheet('sub')),
     lrow(IC.card,'Плашки','',P.cards?cs:'выкл',()=>openSheet('card')),
     lrow(IC.phone,'Площадка','',po.vals[Math.max(0,po.get())][0],e=>popup(e.currentTarget,'Где выйдет ролик',po.vals.map(v=>[v[0],v[1]||'']),Math.max(0,po.get()),i=>po.set(i))),
@@ -2526,7 +2524,6 @@ const RET=['off','subtle','light','mid','strong'];
 function timeNote(){ const n=$('#note2'); $('#note2t').textContent='Ретушь значительно увеличит время монтажа: примерно +4 минуты на каждую минуту ролика. Без неё ролик будет готов намного быстрее.'; n.classList.add('on');
   clearTimeout(timeNote.t); timeNote.t=setTimeout(()=>n.classList.remove('on'),6000); }   // само исчезает через 6 с (2026-11-22)
 const OPTS=[
-  {id:'fill',name:'Запинки «э-э», «м-м»',ic:'mic',vals:[['Оставить','ничего не вырезаю'],['Вырезать','убираю «э-э», «м-м» и подобные звуки']],get:()=>P.fillers?1:0,set:v=>{P.fillers=!!v;P.filler_words=false;},off:()=>P.fmt==='raw'},
   {id:'hook',name:'Заголовок в начале',ic:'cam',vals:[['Выкл','ролик начинается без заголовка'],['Придумаю сам','заголовок по смыслу ролика'],['Свой текст','напишете заголовок сами']],get:()=>P.hook?(hookOwn?2:1):0,set:v=>{P.hook=v>0;hookOwn=v===2;showHookTxt();}},
   {id:'cam',name:'Движение камеры',ic:'cam',vals:[['Выкл','кадр остаётся как снят'],['Плавный наезд','кадр медленно приближается'],['Смена планов','то ближе, то дальше по фразам']],get:()=>['off','zoom','punch'].indexOf(P.camera),set:v=>{P.camera=['off','zoom','punch'][v];}},
   {id:'spd',name:'Ускорение ролика',ic:'spd',vals:[['×1','скорость как записано'],['×1.1','почти незаметно'],['×1.25','бодрее'],['×1.5','быстро'],['×1.75','очень быстро'],['×2','вдвое быстрее, речь труднее разобрать']],get:()=>[100,110,125,150,175,200].indexOf(P.speed),set:v=>{P.speed=[100,110,125,150,175,200][v];}},
@@ -2538,8 +2535,12 @@ const OPTS=[
   {id:'sfx',name:'Звук плашек',ic:'bell',vals:[['Обычный','короткий звук под голосом'],['Тихий','едва слышен'],['Выкл','плашки появляются беззвучно']],get:()=>['normal','quiet','off'].indexOf(P.sfx),set:v=>{P.sfx=['normal','quiet','off'][v];}},
 
   {id:'prof',name:'Площадка',ic:'phone',vals:D.profiles.map(id=>[PROF[id],'']),get:()=>D.profiles.indexOf(P.profile),set:v=>{P.profile=D.profiles[v];}}];
-const FMT=[['head','Чистая речь','Вырезаю паузы и тянущиеся «э-э», «м-м». Все слова остаются'],['raw','Как снято','Ничего не вырезаю, только оформляю'],
+/* владелец 04.12: форматов три, идут ступенями, каждый следующий вырезает больше. Отдельного бегунка «э-э» нет:
+   что вырезать, решает только формат, иначе люди путаются (бегунок работал в одном формате из трёх) */
+const FMT=[['raw','Как снято','Ничего не вырезаю, только оформляю'],
+  ['head','Чистая речь','Вырезаю паузы и тянущиеся «э-э», «м-м». Все слова остаются'],
   ['es90','Только суть','Вырезаю паузы, «э-э», «м-м», слова-паразиты, повторы и лишние фразы. Остаётся суть']];
+const setFmt=i=>{ P.fmt=FMT[i][0]; fmtTouched=true; P.pauses=true; P.fillers=true; P.filler_words=false; };
 const fmtOf=()=>(P.fmt==='es60'||P.fmt==='es180')?'es90':P.fmt;      // длину больше не выбирают (04.12): старый выбор читается как «Только суть»
 function popup(anchor, title, items, cur, on){ const p=$('#pop'); p.innerHTML=`<h4>${title}</h4>`; items.forEach((it,i)=>{ const b=document.createElement('button'); b.className=i===cur?'on':'';
   b.innerHTML=`<span class="rd"></span><span>${it[0]}${it[1]?`<small>${it[1]}</small>`:''}</span>`; b.onclick=e=>{ e.stopPropagation(); on(i); hidePop(); render(); if(sheet) renderSheet(); }; p.appendChild(b); });
@@ -2559,7 +2560,7 @@ function render(){
   [['fmt',IC[P.fmt==='raw'?'raw':'head'],'Формат',f?f[1]:'выбрать',!!f,!f],['sub',IC.sub,'Субтитры',P.captions?st.name:'выкл',P.captions,false],
    ['card',IC.card,'Плашки',P.cards?cs:'выкл',P.cards,false],['prof',IC.phone,'Площадка',PROF[P.profile].replace('Instagram ','').replace('YouTube ',''),false,false]].forEach(([id,ic,nm,sub,live,need])=>{
      const b=document.createElement('button'); b.className='qb'+(live?' live':'')+(need?' need':''); b.innerHTML=`<span class="ring glass">${ic}<i></i></span>${nm}<small>${sub}</small>`;
-     if(id==='fmt'){ b.id='fmtBtn'; b.onclick=()=>popup(b,'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ P.fmt=FMT[i][0]; fmtTouched=true; if(P.fmt==='head') P.pauses=true; }); }
+     if(id==='fmt'){ b.id='fmtBtn'; b.onclick=()=>popup(b,'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>setFmt(i)); }
      else if(id==='prof'){ const po=OPTS.find(o=>o.id==='prof'); b.onclick=()=>popup(b,'Где выйдет ролик',po.vals.map((v,i)=>[v[0],['подпись и кнопки Reels не закроют текст','кнопки TikTok справа и снизу','кнопки Shorts справа','с запасом под любую площадку'][i]||'']),Math.max(0,po.get()),i=>po.set(i)); }
      else b.onclick=()=>openSheet(id); q.appendChild(b); });
   const tb=UI2?document.createElement('div'):$('#rowsOpts'); if(!UI2) tb.innerHTML=''; OPTS.filter(o=>o.id!=='prof'&&!o.v2).forEach(o=>{ const v=Math.max(0,o.get()), dis=o.off&&o.off(), b=document.createElement('button');
@@ -2605,7 +2606,7 @@ function renderAfmt(){ paintIcons(); renderAutoFx(); if(typeof UI2!=='undefined'
 $('#insMode').onclick=()=>{ const i=INSM.findIndex(x=>x[0]===P.ins_mode); P.ins_mode=INSM[(i+1)%INSM.length][0]; renderAfmt(); };
 $('#insHead').onclick=()=>$('#insbox').classList.toggle('open');
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{ P.auto=b.dataset.auto==='1'; render(); });
-$('#fmtSide').onclick=()=>popup($('#fmtSide'),'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ P.fmt=FMT[i][0]; fmtTouched=true; if(P.fmt==='head') P.pauses=true; renderAfmt(); });
+$('#fmtSide').onclick=()=>popup($('#fmtSide'),'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ setFmt(i); renderAfmt(); });
 let toastT=null; function toast(t){ const el=$('#toast'); el.textContent=t;
   if(UI3){ const tb=$('#top3'); if(tb){ el.style.top=(tb.getBoundingClientRect().bottom+8)+'px'; } }      /* ниже строки «Сохранить / Смонтировать», а не поверх неё */
   el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),6500); }      /* владелец 2026-11-16: дольше, чтобы успеть прочитать */
