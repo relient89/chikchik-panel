@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='263ecc9a46';
+(function(){ var B='97c67e6e9a';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -322,6 +322,15 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 #edov .lkc i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
 #edov .lkr{flex:none;color:var(--mut);font-size:13px;padding:0 6px}
 #edov .lksw.on{background:var(--acc);color:#111;font-weight:700}
+/* перенос и размер связки (05.12): кадр ролика с рамкой на месте связки и кнопки «Выше», «Ниже», «Мельче», «Крупнее» */
+#edov .lkm{display:flex;gap:12px;align-items:center;margin:6px 0 10px}
+#edov .lkf{position:relative;flex:none;width:90px;height:160px;border-radius:10px;overflow:hidden;background:#15171c}
+#edov .lkf img{width:100%;height:100%;object-fit:cover;display:block}
+#edov .lkf i{position:absolute;left:6%;right:6%;border:2px solid var(--acc);border-radius:5px;background:rgba(200,255,60,.22);transition:top .15s,height .15s}
+#edov .lkmb{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#edov .lkmb button{min-height:44px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--txt);font-size:14px}
+#edov .lkmb button:disabled{opacity:.35}
+#edov .lkmb small{grid-column:1/3;color:var(--mut);font-size:12px}
 #edov .evw{padding:10px 16px 0;display:flex;justify-content:center}
 /* лента ролика (2026-11-23): сцены по времени, мемы, бегунок — идёт вместе с видео, тянется пальцем */
 #edov .etw{position:relative;margin:14px 0 4px;height:34px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
@@ -2788,7 +2797,7 @@ loadState(); tplLoad();
 let EDJ=null, ED={words:{},cards:{},drop:{},hook:null};
 /* Правка ролика в готовом образе (владелец 04.12: «надо с редактированием, чтобы был список вот этого всего»).
    Список всего, что есть в ролике: связки слов (текст, цвет, убрать), предметы, рубрика, сцена, концовка, слова субтитров, музыка. */
-function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},rubric:null,scene:null,outro:null,music:null};
+function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:{},rubric:null,scene:null,outro:null,music:null};
   const eb=ov.querySelector('.eb'), tm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   const CN=Object.fromEntries(d.colors), CH={cream:'#f0e8d8',gold:'#f3da76',crim:'#d4244f'}, CO=d.colors.map(c=>c[0]);
   const cbtn=c=>`<i style="background:${CH[c]||'#fff'}"></i>${esc(CN[c]||c)}`;
@@ -2798,6 +2807,8 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},rub
       +(b.object?`<button class="lko" aria-pressed="false">Без предмета</button>`:'')+`<button class="lkd" aria-pressed="false">Убрать</button></div>`;
     b.parts.forEach((p,pi)=>{ h+=`<div class="ecd"><input class="fld" data-p="${b.k}:${pi}" maxlength="${p.max}" value="${esc(p.text)}" aria-label="Текст, ${esc(p.name)}">`
       +(p.role==='hand'?`<small class="lkr">${esc(p.name)}</small>`:`<button class="lkc" data-p="${b.k}:${pi}" data-c="${p.color}" aria-label="Цвет слова">${cbtn(p.color)}</button>`)+`</div>`; });
+    if(b.pos) h+=`<div class="lkm"><div class="lkf">${b.frame?`<img loading="lazy" alt="" src="${(API||API0)+b.frame}">`:''}<i></i></div>`
+      +`<div class="lkmb"><button data-m="up">Выше</button><button data-m="down">Ниже</button><button data-m="minus">Мельче</button><button data-m="plus">Крупнее</button><small>Рамка на кадре: где встанут слова</small></div></div>`;
     h+='</div>'; });
   if(!d.beats.length) h+='<div class="hint">Связок в этом ролике нет.</div>';
   if(d.rubric||d.scene||d.outro) h+='<div class="eh2">Сцены и надписи</div>';
@@ -2815,12 +2826,22 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},rub
   const W={}; d.lines.forEach(l=>l.words.forEach(w=>{ W[w.i]=w.w; }));
   const P={}; d.beats.forEach(b=>b.parts.forEach((p,pi)=>{ P[b.k+':'+pi]=p; }));
   const edits=()=>{ const o={}; if(Object.keys(E.words).length) o.words=E.words; if(Object.keys(E.parts).length) o.parts=E.parts; if(Object.keys(E.colors).length) o.colors=E.colors;
+    const mv={}; Object.keys(E.mv).forEach(k=>{ const m=E.mv[k]; if(m.dy||m.z) mv[k]={dy:m.dy,z:m.z}; }); if(Object.keys(mv).length) o.move=mv;
     const db=Object.keys(E.db).filter(k=>E.db[k]).map(Number), dob=Object.keys(E.dobj).filter(k=>E.dobj[k]).map(Number); if(db.length) o.drop_beats=db; if(dob.length) o.drop_objects=dob;
     ['rubric','scene','outro'].forEach(k=>{ if(E[k]) o[k]=E[k]; }); if(E.music) o.music=E.music; return o; };
   const upd=()=>{ const n=Object.keys(edits()).length, b=$('#lkgo'); b.classList.toggle('idle',!n); b.textContent=n?'Пересобрать':'Пересобрать (правок пока нет)'; };
   eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, dbt=r.querySelector('.lkd'), ob=r.querySelector('.lko');
     dbt.onclick=()=>{ E.db[k]=!E.db[k]; r.classList.toggle('off',E.db[k]); dbt.textContent=E.db[k]?'Вернуть':'Убрать'; dbt.setAttribute('aria-pressed',!!E.db[k]); upd(); };
     if(ob) ob.onclick=()=>{ E.dobj[k]=!E.dobj[k]; r.querySelector('.lkh span').classList.toggle('x',E.dobj[k]); ob.textContent=E.dobj[k]?'Вернуть предмет':'Без предмета'; ob.setAttribute('aria-pressed',!!E.dobj[k]); upd(); }; });
+  /* перенос и размер: шаги от нынешнего места; рамка на кадре показывает, куда встанет связка (границы считает сервер) */
+  const MST=40, ZST=1.12, MMAX=6, ZMAX=3, BP={}; d.beats.forEach(b=>{ BP[b.k]=b.pos; });
+  const place=k=>{ const p=BP[k], m=E.mv[k]||{dy:0,z:0}, hh=(p.bottom-p.top)*Math.pow(ZST,m.z); const top=Math.min(Math.max(p.top+m.dy*MST,p.min),Math.max(p.min,p.max-hh)); return {top,hh}; };
+  eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, box=r.querySelector('.lkf i'); if(!box) return;
+    const paint=()=>{ const m=E.mv[k]||{dy:0,z:0}, q=place(k); box.style.top=(q.top/1920*100)+'%'; box.style.height=(q.hh/1920*100)+'%';
+      const bs=r.querySelectorAll('.lkmb button'); bs[0].disabled=m.dy<=-MMAX||q.top<=BP[k].min; bs[1].disabled=m.dy>=MMAX||q.top+q.hh>=BP[k].max; bs[2].disabled=m.z<=-ZMAX; bs[3].disabled=m.z>=ZMAX; };
+    r.querySelectorAll('.lkmb button').forEach(bt=>{ bt.onclick=()=>{ const m=E.mv[k]||(E.mv[k]={dy:0,z:0}), a=bt.dataset.m;
+      if(a==='up') m.dy--; else if(a==='down') m.dy++; else if(a==='minus') m.z--; else m.z++; paint(); upd(); }; });
+    paint(); });
   eb.querySelectorAll('input[data-p]').forEach(inp=>{ inp.oninput=()=>{ const k=inp.dataset.p, v=inp.value.trim(); if(v&&v!==P[k].text) E.parts[k]=v; else delete E.parts[k]; upd(); }; });
   eb.querySelectorAll('.lkc').forEach(b=>{ b.onclick=()=>{ const k=b.dataset.p, c=CO[(CO.indexOf(b.dataset.c)+1)%CO.length]; b.dataset.c=c; b.innerHTML=cbtn(c); if(c!==P[k].color) E.colors[k]=c; else delete E.colors[k]; upd(); }; });
   const sget={rubric:()=>{ const v=$('#lkrub').value.trim(); return v&&v!==d.rubric.title?{title:v}:null; },
