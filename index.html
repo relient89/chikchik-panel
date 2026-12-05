@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='6ceedaa13a';
+(function(){ var B='c1d0c2c9bb';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -1965,7 +1965,7 @@ const D = {"styles": [{"id": "onest", "name": "Онест (по словам)", 
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
 const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const DEF = {style:'tri',profile:'reels',sfx:'normal',pauses:true,fillers:true,filler_words:false,cards:true,captions:true,
-  auto:false,lang:'ru',sub_lang:'',music:'off',music_level:'normal',music_pace:'',memes:'off',cap_third:'',cap_places:'',cap_font:'',cap_pair:'',cap_frame:'default',cap_color:'dark',cap_accent:'yellow',cap_main:'',cap_size:100,cap_words:0,card_style:'v_marker',
+  auto:false,lang:'ru',sub_lang:'',music:'off',music_level:'normal',music_pace:'',memes:'off',cap_third:'',cap_places:'',cap_accent_hex:'',cap_main_hex:'',cap_font:'',cap_pair:'',cap_frame:'default',cap_color:'dark',cap_accent:'yellow',cap_main:'',cap_size:100,cap_words:0,card_style:'v_marker',
   cards_freq:'often',card_size:'compact',card_color:'accent',fmt:'',denoise:false,speed:100,camera:'off',use_font:false,hook:true,ins_mode:'auto',voice:true,retouch:'off',retouch_male:false,beard:false,atmo:'',ready_look:''};
 let P = {...DEF};
 const Q = new URLSearchParams(location.search);
@@ -2306,7 +2306,8 @@ function halo(c){ if(!/^#[0-9a-f]{6}$/i.test(c||'')) return ''; const l=0.2126*p
   return l<70 ? '-webkit-text-stroke:3px #fff;paint-order:stroke fill' : ''; }
 /* «Свой цвет»: палитра и код #rrggbb для главного слова и текста */
 function custUI(){ const on=P.cap_accent==='custom'||P.cap_main==='custom'; $('#custc').classList.toggle('on',on); if(!on) return;
-  const bind=(c,h,key,role)=>{ const v=P[key]||'#ffffff'; $(c).value=v; $(h).value=v.toUpperCase();
+  /* что показано в поле, то и уходит боту: раньше пустое поле показывало белый, а бот получал чёрный (05.12, ролик 106fddac41) */
+  const bind=(c,h,key,role)=>{ const v=(P[role]==='custom'&&/^#[0-9a-f]{6}$/i.test(P[key]||''))?P[key]:'#ffffff'; if(P[role]==='custom') P[key]=v; $(c).value=v; $(h).value=v.toUpperCase();
     const set=x=>{ if(!/^#?[0-9a-f]{6}$/i.test(x)) return; x=(x[0]==='#'?x:'#'+x).toLowerCase(); P[key]=x; P[role]='custom'; $(c).value=x; $(h).value=x.toUpperCase(); P.auto=false; applyLook(); };
     $(c).oninput=e=>set(e.target.value); $(h).onchange=e=>set(e.target.value.trim()); };
   bind('#cA','#cAh','cap_accent_hex','cap_accent'); bind('#cM','#cMh','cap_main_hex','cap_main'); }
