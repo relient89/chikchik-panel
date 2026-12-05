@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='5c9c4c39de';
+(function(){ var B='0a0fa55936';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2819,7 +2819,7 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
   let h='<div class="hint">Ролик в готовом образе. Поправьте текст, уберите лишнее и нажмите «Пересобрать». Новый ролик придёт в чат, сборка идёт несколько минут.</div>';
   const canMv=!!d.url&&d.beats.some(b=>b.pos&&b.pos.t1!==undefined); let MV=false;
   if(d.url) h+='<div class="estk"><div class="evw"><div class="evbox"><video id="edv" controls playsinline preload="auto" src="'+(API||API0)+d.url+'"></video><div class="epl" id="epl"></div></div></div>'
-    +(canMv?'<div class="evt"><button id="edpp" style="display:none">▶ Смотреть</button><button id="edmv">Двигать слова на кадре</button></div><div class="hint" id="lkmvh" style="display:none">Остановите ролик там, где слова на экране, и перетащите рамку пальцем. На лицо рамка не встанет.</div>':'')+'</div>';
+    +(canMv?'<div class="evt"><button id="edpp" style="display:none">▶ Смотреть</button><button id="edmv">Двигать слова на кадре</button></div><div class="hint" id="lkmvh" style="display:none">Остановите ролик там, где слова на экране, и перетащите рамку пальцем: под лицо или выше головы. На лицо рамка не встанет.</div>':'')+'</div>';
   h+='<div class="eh2">Связки слов</div><div class="hint">Слова, которые появляются крупно. Цвет меняется нажатием.</div>';
   d.beats.forEach(b=>{ h+=`<div class="lkb" data-k="${b.k}"><div class="lkh"><small>${tm(b.t)}</small><span>${b.object?'предмет: '+esc(b.object):''}</span>`
       +(b.object?`<button class="lko" aria-pressed="false">Без предмета</button>`:'')+`<button class="lkd" aria-pressed="false">Убрать</button></div>`;
@@ -2853,7 +2853,10 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
     if(ob) ob.onclick=()=>{ E.dobj[k]=!E.dobj[k]; r.querySelector('.lkh span').classList.toggle('x',E.dobj[k]); ob.textContent=E.dobj[k]?'Вернуть предмет':'Без предмета'; ob.setAttribute('aria-pressed',!!E.dobj[k]); upd(); }; });
   /* перенос и размер: шаги от нынешнего места; рамка на кадре показывает, куда встанет связка (границы считает сервер) */
   const MST=40, ZST=1.12, MMAX=6, ZMAX=3, BP={}; d.beats.forEach(b=>{ BP[b.k]=b.pos; });
-  const place=k=>{ const p=BP[k], m=E.mv[k]||{dy:0,z:0}, hh=(p.bottom-p.top)*Math.pow(ZST,m.z); const top=Math.min(Math.max(p.top+m.dy*MST+(m.px||0),p.min),Math.max(p.min,p.max-hh)); return {top,hh}; };
+  /* связка стоит под подбородком или над головой (p.up), на лицо не встаёт: между полосами прыгает в ближнюю */
+  const fitTop=(p,y,hh)=>{ const lo=Math.min(Math.max(y,p.min),Math.max(p.min,p.max-hh)); if(!p.up||p.up[1]-hh<p.up[0]) return lo;
+    return (y+hh/2 < (p.up[1]+p.min)/2) ? Math.min(Math.max(y,p.up[0]),p.up[1]-hh) : lo; };
+  const place=k=>{ const p=BP[k], m=E.mv[k]||{dy:0,z:0}, hh=(p.bottom-p.top)*Math.pow(ZST,m.z); const top=fitTop(p,p.top+m.dy*MST+(m.px||0),hh); return {top,hh}; };
   const PAINT={}; let plDraw=()=>{};
   eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, box=r.querySelector('.lkf i'); if(!box) return;
     const paint=PAINT[k]=()=>{ const m=E.mv[k]||{dy:0,z:0}, q=place(k); box.style.top=(q.top/1920*100)+'%'; box.style.height=(q.hh/1920*100)+'%';
@@ -2872,7 +2875,7 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
         pos(q.top); el.innerHTML='<i>'+esc(b.parts.map(x=>x.text).join(' '))+'</i>'; let st=null;
         el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.setPointerCapture(e.pointerId); st={y:e.clientY,top:q.top,go:false}; });
         el.addEventListener('pointermove',e=>{ if(!st) return; const dy=(e.clientY-st.y)/s; if(Math.abs(dy)>4) st.go=true;
-          if(st.go){ st.ny=Math.min(Math.max(st.top+dy,p.min),Math.max(p.min,p.max-q.hh)); pos(st.ny); el.classList.add('mv'); } });
+          if(st.go){ st.ny=fitTop(p,st.top+dy,q.hh); pos(st.ny); el.classList.add('mv'); } });
         const end=()=>{ if(st&&st.go){ const m=E.mv[k]||(E.mv[k]={dy:0,z:0}); m.px=Math.round(st.ny-p.top-m.dy*MST); if(PAINT[k]) PAINT[k](); upd(); plDraw(); } st=null; };
         el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); box.appendChild(el); }); };
     const lab=()=>{ pp.textContent=v.paused?'▶ Смотреть':'❚❚ Пауза'; };
