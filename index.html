@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='0a0fa55936';
+(function(){ var B='e1f5549315';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -323,14 +323,7 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 #edov .lkr{flex:none;color:var(--mut);font-size:13px;padding:0 6px}
 #edov .lksw.on{background:var(--acc);color:#111;font-weight:700}
 /* перенос и размер связки (05.12): кадр ролика с рамкой на месте связки и кнопки «Выше», «Ниже», «Мельче», «Крупнее» */
-#edov .lkm{display:flex;gap:12px;align-items:center;margin:6px 0 10px}
-#edov .lkf{position:relative;flex:none;width:90px;height:160px;border-radius:10px;overflow:hidden;background:#15171c}
-#edov .lkf img{width:100%;height:100%;object-fit:cover;display:block}
-#edov .lkf i{position:absolute;left:6%;right:6%;border:2px solid var(--acc);border-radius:5px;background:rgba(200,255,60,.22);transition:top .15s,height .15s}
-#edov .lkmb{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#edov .lkmb button{min-height:44px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--txt);font-size:14px}
-#edov .lkmb button:disabled{opacity:.35}
-#edov .lkmb small{grid-column:1/3;color:var(--mut);font-size:12px}
+#edov .lks{min-height:36px;padding:6px 12px;border-radius:10px;background:var(--acc-a2);color:var(--txt);font-size:13px;margin-right:6px}
 #edov .evw{padding:10px 16px 0;display:flex;justify-content:center}
 /* лента ролика (2026-11-23): сцены по времени, мемы, бегунок — идёт вместе с видео, тянется пальцем */
 #edov .etw{position:relative;margin:14px 0 4px;height:34px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
@@ -457,6 +450,7 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
   background:rgba(0,0,0,.12);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #edov .plb.card{border-color:rgba(120,200,255,.95)}
 #edov .plb.mv{border:2px solid var(--acc);background:var(--acc-a2)}
+#edov .plb u{position:absolute;right:-11px;bottom:-11px;width:24px;height:24px;border-radius:50%;background:var(--acc);border:2px solid #111;touch-action:none}
 #edov .plb.ghost{pointer-events:none;border:1px dashed rgba(255,255,255,.4);background:none;box-shadow:none}
 #edov .plb i{position:absolute;left:0;top:-17px;font:600 10px/14px system-ui;color:#fff;background:rgba(0,0,0,.6);padding:0 5px;
   border-radius:6px;white-space:nowrap;font-style:normal;max-width:160px;overflow:hidden;text-overflow:ellipsis}
@@ -2819,14 +2813,12 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
   let h='<div class="hint">Ролик в готовом образе. Поправьте текст, уберите лишнее и нажмите «Пересобрать». Новый ролик придёт в чат, сборка идёт несколько минут.</div>';
   const canMv=!!d.url&&d.beats.some(b=>b.pos&&b.pos.t1!==undefined); let MV=false;
   if(d.url) h+='<div class="estk"><div class="evw"><div class="evbox"><video id="edv" controls playsinline preload="auto" src="'+(API||API0)+d.url+'"></video><div class="epl" id="epl"></div></div></div>'
-    +(canMv?'<div class="evt"><button id="edpp" style="display:none">▶ Смотреть</button><button id="edmv">Двигать слова на кадре</button></div><div class="hint" id="lkmvh" style="display:none">Остановите ролик там, где слова на экране, и перетащите рамку пальцем: под лицо или выше головы. На лицо рамка не встанет.</div>':'')+'</div>';
+    +(canMv?'<div class="evt"><button id="edpp" style="display:none">▶ Смотреть</button><button id="edmv">Двигать слова на кадре</button></div><div class="hint" id="lkmvh" style="display:none">Остановите ролик там, где слова на экране, и тяните рамку пальцем куда нужно. За уголок рамки меняется размер. ✕ возвращает место, которое выбрала программа.</div>':'')+'</div>';
   h+='<div class="eh2">Связки слов</div><div class="hint">Слова, которые появляются крупно. Цвет меняется нажатием.</div>';
   d.beats.forEach(b=>{ h+=`<div class="lkb" data-k="${b.k}"><div class="lkh"><small>${tm(b.t)}</small><span>${b.object?'предмет: '+esc(b.object):''}</span>`
-      +(b.object?`<button class="lko" aria-pressed="false">Без предмета</button>`:'')+`<button class="lkd" aria-pressed="false">Убрать</button></div>`;
+      +(b.object?`<button class="lko" aria-pressed="false">Без предмета</button>`:'')+`${b.pos?`<button class="lks">На кадре</button>`:''}<button class="lkd" aria-pressed="false">Убрать</button></div>`;
     b.parts.forEach((p,pi)=>{ h+=`<div class="ecd"><input class="fld" data-p="${b.k}:${pi}" maxlength="${p.max}" value="${esc(p.text)}" aria-label="Текст, ${esc(p.name)}">`
       +(p.role==='hand'?`<small class="lkr">${esc(p.name)}</small>`:`<button class="lkc" data-p="${b.k}:${pi}" data-c="${p.color}" aria-label="Цвет слова">${cbtn(p.color)}</button>`)+`</div>`; });
-    if(b.pos) h+=`<div class="lkm"><div class="lkf">${b.frame?`<img loading="lazy" alt="" src="${(API||API0)+b.frame}">`:''}<i></i></div>`
-      +`<div class="lkmb"><button data-m="up">Выше</button><button data-m="down">Ниже</button><button data-m="minus">Мельче</button><button data-m="plus">Крупнее</button><small>Рамка на кадре: где встанут слова. Нажмите на кадр, чтобы перетащить пальцем</small></div></div>`;
     h+='</div>'; });
   if(!d.beats.length) h+='<div class="hint">Связок в этом ролике нет.</div>';
   if(d.rubric||d.scene||d.outro) h+='<div class="eh2">Сцены и надписи</div>';
@@ -2844,46 +2836,50 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
   const W={}; d.lines.forEach(l=>l.words.forEach(w=>{ W[w.i]=w.w; }));
   const P={}; d.beats.forEach(b=>b.parts.forEach((p,pi)=>{ P[b.k+':'+pi]=p; }));
   const edits=()=>{ const o={}; if(Object.keys(E.words).length) o.words=E.words; if(Object.keys(E.parts).length) o.parts=E.parts; if(Object.keys(E.colors).length) o.colors=E.colors;
-    const mv={}; Object.keys(E.mv).forEach(k=>{ const m=E.mv[k]; if(m.dy||m.z||m.px) mv[k]={dy:m.dy,z:m.z,px:Math.round(m.px||0)}; }); if(Object.keys(mv).length) o.move=mv;
+    const mv={}; Object.keys(E.mv).forEach(k=>{ const m=E.mv[k]; if(m.reset) mv[k]={reset:true}; else if(m.z||m.px||m.dx) mv[k]={dy:0,z:m.z||0,px:Math.round(m.px||0),dx:Math.round(m.dx||0)}; }); if(Object.keys(mv).length) o.move=mv;
     const db=Object.keys(E.db).filter(k=>E.db[k]).map(Number), dob=Object.keys(E.dobj).filter(k=>E.dobj[k]).map(Number); if(db.length) o.drop_beats=db; if(dob.length) o.drop_objects=dob;
     ['rubric','scene','outro'].forEach(k=>{ if(E[k]) o[k]=E[k]; }); if(E.music) o.music=E.music; return o; };
   const upd=()=>{ const n=Object.keys(edits()).length, b=$('#lkgo'); b.classList.toggle('idle',!n); b.textContent=n?'Пересобрать':'Пересобрать (правок пока нет)'; };
   eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, dbt=r.querySelector('.lkd'), ob=r.querySelector('.lko');
     dbt.onclick=()=>{ E.db[k]=!E.db[k]; r.classList.toggle('off',E.db[k]); dbt.textContent=E.db[k]?'Вернуть':'Убрать'; dbt.setAttribute('aria-pressed',!!E.db[k]); upd(); };
     if(ob) ob.onclick=()=>{ E.dobj[k]=!E.dobj[k]; r.querySelector('.lkh span').classList.toggle('x',E.dobj[k]); ob.textContent=E.dobj[k]?'Вернуть предмет':'Без предмета'; ob.setAttribute('aria-pressed',!!E.dobj[k]); upd(); }; });
-  /* перенос и размер: шаги от нынешнего места; рамка на кадре показывает, куда встанет связка (границы считает сервер) */
-  const MST=40, ZST=1.12, MMAX=6, ZMAX=3, BP={}; d.beats.forEach(b=>{ BP[b.k]=b.pos; });
-  /* связка стоит под подбородком или над головой (p.up), на лицо не встаёт: между полосами прыгает в ближнюю */
-  const fitTop=(p,y,hh)=>{ const lo=Math.min(Math.max(y,p.min),Math.max(p.min,p.max-hh)); if(!p.up||p.up[1]-hh<p.up[0]) return lo;
-    return (y+hh/2 < (p.up[1]+p.min)/2) ? Math.min(Math.max(y,p.up[0]),p.up[1]-hh) : lo; };
-  const place=k=>{ const p=BP[k], m=E.mv[k]||{dy:0,z:0}, hh=(p.bottom-p.top)*Math.pow(ZST,m.z); const top=fitTop(p,p.top+m.dy*MST+(m.px||0),hh); return {top,hh}; };
-  const PAINT={}; let plDraw=()=>{};
-  eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, box=r.querySelector('.lkf i'); if(!box) return;
-    const paint=PAINT[k]=()=>{ const m=E.mv[k]||{dy:0,z:0}, q=place(k); box.style.top=(q.top/1920*100)+'%'; box.style.height=(q.hh/1920*100)+'%';
-      const bs=r.querySelectorAll('.lkmb button'); bs[0].disabled=m.dy<=-MMAX||q.top<=BP[k].min; bs[1].disabled=m.dy>=MMAX||q.top+q.hh>=BP[k].max; bs[2].disabled=m.z<=-ZMAX; bs[3].disabled=m.z>=ZMAX; };
-    r.querySelectorAll('.lkmb button').forEach(bt=>{ bt.onclick=()=>{ const m=E.mv[k]||(E.mv[k]={dy:0,z:0}), a=bt.dataset.m;
-      if(a==='up') m.dy--; else if(a==='down') m.dy++; else if(a==='minus') m.z--; else m.z++; paint(); plDraw(); upd(); }; });
-    paint(); });
-  /* тот же плеер, что в общем редакторе: на паузе рамку связки тащат пальцем (владелец 05.12: «одинаковый редактор для всех») */
+  /* место и размер связки: как в общем редакторе, рамку на паузе тянут пальцем по кадру (владелец 05.12: «не кнопками»).
+     Сдвиг считается от нынешнего места; за уголок меняется размер (шаги ZST, не больше ZMAX за правку). */
+  const ZST=1.12, ZMAX=3, BP={}; d.beats.forEach(b=>{ BP[b.k]=b.pos; });
+  const place=k=>{ const p=BP[k], m=E.mv[k]||{}, f=m.reset?1:Math.pow(ZST,m.z||0), hh=(p.bottom-p.top)*f, w=Math.min(1080,(p.w||900)*f);
+    const top=Math.min(Math.max(p.top+(m.reset?0:(m.px||0)),0),Math.max(0,1920-hh));
+    const cx=Math.min(Math.max(540+(p.x||0)+(m.reset?0:(m.dx||0)),w/2),1080-w/2); return {top,hh,w,cx}; };
+  let plDraw=()=>{};
   (()=>{ const v=$('#edv'), box=$('#epl'), mb=$('#edmv'), pp=$('#edpp'), hint=$('#lkmvh'); if(!v||!box||!mb) return;
     plDraw=()=>{ box.innerHTML=''; if(!MV||!v.paused) return;
       const vw=v.videoWidth||1080, vh=v.videoHeight||1920, cw=v.clientWidth, ch=v.clientHeight; if(!cw||!ch) return;
       const s=Math.min(cw/vw,ch/vh)*(vw/1080), ox=(cw-1080*s)/2, oy=(ch-1920*s)/2, t=v.currentTime+0.01;
       d.beats.forEach(b=>{ const k=b.k, p=b.pos; if(!p||p.t1===undefined||!(p.t0<=t&&t<p.t1)||E.db[k]) return;
-        const el=document.createElement('div'); let q=place(k); const m0=E.mv[k]||{dy:0,z:0}; el.className='plb'+((m0.dy||m0.px||m0.z)?' mv':'');
-        const pos=top=>Object.assign(el.style,{left:(ox+90*s)+'px',top:(oy+top*s)+'px',width:(900*s)+'px',height:(q.hh*s)+'px'});
-        pos(q.top); el.innerHTML='<i>'+esc(b.parts.map(x=>x.text).join(' '))+'</i>'; let st=null;
-        el.addEventListener('pointerdown',e=>{ e.preventDefault(); el.setPointerCapture(e.pointerId); st={y:e.clientY,top:q.top,go:false}; });
-        el.addEventListener('pointermove',e=>{ if(!st) return; const dy=(e.clientY-st.y)/s; if(Math.abs(dy)>4) st.go=true;
-          if(st.go){ st.ny=fitTop(p,st.top+dy,q.hh); pos(st.ny); el.classList.add('mv'); } });
-        const end=()=>{ if(st&&st.go){ const m=E.mv[k]||(E.mv[k]={dy:0,z:0}); m.px=Math.round(st.ny-p.top-m.dy*MST); if(PAINT[k]) PAINT[k](); upd(); plDraw(); } st=null; };
+        const m0=E.mv[k]||{}, ch0=!!(m0.z||m0.px||m0.dx), canX=ch0||(p.user&&!m0.reset); let q=place(k);
+        const el=document.createElement('div'); el.className='plb'+(ch0?' mv':'')+(m0.reset?' ghost':'');
+        const pos=g=>Object.assign(el.style,{left:(ox+(g.cx-g.w/2)*s)+'px',top:(oy+g.top*s)+'px',width:(g.w*s)+'px',height:(g.hh*s)+'px'});
+        pos(q); el.innerHTML='<i>'+esc(b.parts.map(x=>x.text).join(' '))+(m0.reset?' · вернётся на место программы':'')+'</i>'+(canX?'<b>✕</b>':'')+(m0.reset?'':'<u></u>');
+        if(m0.reset){ el.style.pointerEvents='auto'; el.addEventListener('pointerdown',e=>{ e.preventDefault(); delete E.mv[k]; upd(); plDraw(); }); box.appendChild(el); return; }
+        const x=el.querySelector('b'); if(x) x.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault();
+          if(p.user) E.mv[k]={reset:true}; else delete E.mv[k]; upd(); plDraw(); });
+        const hd=el.querySelector('u'); let zs=null;                                   /* уголок: размер */
+        hd.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); hd.setPointerCapture(e.pointerId); zs={y:e.clientY,z:(E.mv[k]||{}).z||0,hh:q.hh}; });
+        hd.addEventListener('pointermove',e=>{ if(!zs) return; const want=Math.max(20,zs.hh+(e.clientY-zs.y)/s), base=(p.bottom-p.top);
+          const z=Math.max(-ZMAX,Math.min(ZMAX,Math.round(Math.log(want/base)/Math.log(ZST)))), m=E.mv[k]||(E.mv[k]={});
+          if(z!==(m.z||0)){ m.z=z; q=place(k); pos(q); el.classList.add('mv'); } });
+        const zend=()=>{ if(zs){ zs=null; upd(); plDraw(); } }; hd.addEventListener('pointerup',zend); hd.addEventListener('pointercancel',zend);
+        let st=null;
+        el.addEventListener('pointerdown',e=>{ if(e.target.tagName==='B'||e.target.tagName==='U') return; e.preventDefault(); el.setPointerCapture(e.pointerId); st={x:e.clientX,y:e.clientY,top:q.top,cx:q.cx,go:false}; });
+        el.addEventListener('pointermove',e=>{ if(!st) return; const dx=(e.clientX-st.x)/s, dy=(e.clientY-st.y)/s; if(Math.abs(dx)+Math.abs(dy)>4) st.go=true;
+          if(st.go){ st.ny=Math.min(Math.max(st.top+dy,0),Math.max(0,1920-q.hh)); st.nx=Math.min(Math.max(st.cx+dx,q.w/2),1080-q.w/2); pos({top:st.ny,cx:st.nx,w:q.w,hh:q.hh}); el.classList.add('mv'); } });
+        const end=()=>{ if(st&&st.go){ const m=E.mv[k]||(E.mv[k]={}); m.px=Math.round(st.ny-p.top); m.dx=Math.round(st.nx-540-(p.x||0)); upd(); plDraw(); } st=null; };
         el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); box.appendChild(el); }); };
     const lab=()=>{ pp.textContent=v.paused?'▶ Смотреть':'❚❚ Пауза'; };
     const mode=on=>{ MV=on; if(on){ try{ v.pause(); }catch(e){} } mb.textContent=on?'Готово':'Двигать слова на кадре'; mb.classList.toggle('on',on); pp.style.display=on?'':'none'; hint.style.display=on?'':'none';
       const w=ov.querySelector('.evw'); if(w) w.classList.toggle('mv',on); lab(); setTimeout(plDraw,60); };
     mb.onclick=()=>mode(!MV); pp.onclick=()=>{ try{ if(v.paused) v.play(); else v.pause(); }catch(e){} };
     ['pause','seeked','play','loadedmetadata','timeupdate'].forEach(e=>v.addEventListener(e,()=>{ lab(); plDraw(); })); window.addEventListener('resize',()=>plDraw());
-    eb.querySelectorAll('.lkb[data-k] .lkf').forEach(f=>{ f.style.cursor='pointer'; f.onclick=()=>{ const p=BP[f.closest('.lkb').dataset.k]; if(!p) return; mode(true); try{ v.currentTime=p.at; }catch(e){} eb.scrollTo({top:0,behavior:'smooth'}); }; }); })();
+    eb.querySelectorAll('.lkb[data-k] .lks').forEach(f=>{ f.onclick=()=>{ const p=BP[f.closest('.lkb').dataset.k]; if(!p) return; mode(true); try{ v.currentTime=p.at; }catch(e){} eb.scrollTo({top:0,behavior:'smooth'}); }; }); })();
   eb.querySelectorAll('input[data-p]').forEach(inp=>{ inp.oninput=()=>{ const k=inp.dataset.p, v=inp.value.trim(); if(v&&v!==P[k].text) E.parts[k]=v; else delete E.parts[k]; upd(); }; });
   eb.querySelectorAll('.lkc').forEach(b=>{ b.onclick=()=>{ const k=b.dataset.p, c=CO[(CO.indexOf(b.dataset.c)+1)%CO.length]; b.dataset.c=c; b.innerHTML=cbtn(c); if(c!==P[k].color) E.colors[k]=c; else delete E.colors[k]; upd(); }; });
   const sget={rubric:()=>{ const v=$('#lkrub').value.trim(); return v&&v!==d.rubric.title?{title:v}:null; },
