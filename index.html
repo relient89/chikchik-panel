@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='c1d0c2c9bb';
+(function(){ var B='5c9c4c39de';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2649,6 +2649,20 @@ $('#scrim').addEventListener('click',hidePop);
 document.addEventListener('click',e=>{ const p=$('#pop'); if(!p.classList.contains('on') || p.contains(e.target) || Date.now()-popOpenAt<300) return;
   hidePop(); e.stopPropagation(); e.preventDefault(); }, true);
 let popOpenAt=0; new MutationObserver(()=>{ if($('#pop').classList.contains('on')) popOpenAt=Date.now(); }).observe($('#pop'),{attributes:true,attributeFilter:['class']});
+/* Автосохранение (владелец 05.12): последние выбранные настройки запоминаются сами, без кнопки «Сохранить».
+   Раз в 2,5 с сверяем настройки с сохранёнными; изменились и больше не меняются — отправляем боту и в облако Telegram. */
+const extraNow=()=>(retTouched||atmoTouched||lookTouched)?{...(lookTouched?{ready_look:P.ready_look||''}:{}),...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{})}:undefined;
+let autoSaved=null, autoSeen=null;
+function autoKey(){ return prefsCode(true)+'|'+JSON.stringify(extraNow()||0); }
+setInterval(()=>{ let c; try{ c=autoKey(); }catch(e){ return; }
+  if(autoSaved===null){ autoSaved=c; return; }
+  if(c===autoSaved){ autoSeen=null; return; }
+  if(c!==autoSeen){ autoSeen=c; return; }
+  autoSaved=c; autoSeen=null;
+  if(cloud){ try{ cloud.setItem('prefs', prefsCode()); }catch(e){} }
+  if(!(tg && (API||API0))) return;
+  try{ api('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),j:JID(),extra:extraNow()})}).catch(()=>{ autoSaved=''; }); }catch(e){}
+}, 2500);
 function prefsCode(forBot){ let out=D.codecSign; for(const [k,vals] of D.codec){ if(D.codeHex.includes(k)){ const A=D.alphabet, n=/^#[0-9a-f]{6}$/i.test(P[k]||'')?parseInt(P[k].slice(1),16):0; out+=[18,12,6,0].map(sh=>A[(n>>sh)&63]).join(''); continue; } let i=vals.indexOf(P[k]); if(i<0) i=0; if(forBot && k==='fmt' && !fmtTouched && !gotFmt) i=0; const A=D.alphabet; out += D.codeWide.includes(k) ? A[Math.floor(i/64)]+A[i%64] : A[Math.min(i,63)]; } return out; }
 /* Сохранить: только настройки. Смонтировать: настройки и запуск ролика, который ждёт в чате. */
 let goArmed=0;
