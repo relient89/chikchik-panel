@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='9cbbfd1748';
+(function(){ var B='2c7f9905a2';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2846,7 +2846,7 @@ let EDJ=null, ED={words:{},cards:{},drop:{},hook:null};
    Список всего, что есть в ролике: связки слов (текст, цвет, убрать), предметы, рубрика, сцена, концовка, слова субтитров, музыка. */
 function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:{},rubric:null,scene:null,outro:null,music:null,pal:null};
   const eb=ov.querySelector('.eb'), tm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const CN=Object.fromEntries(d.colors), PL=d.palettes||[], CH={cream:'#f0e8d8',gold:'#f3da76',crim:(PL.find(p=>p[0]===d.palette)||[0,0,'#d4244f'])[2]}, CO=d.colors.map(c=>c[0]);
+  const CN=Object.fromEntries(d.colors), PL=d.palettes||[], CH={cream:'#f0e8d8',gold:'#f3da76',crim:(PL.find(p=>p[0]===d.palette)||[])[3]||'#d4244f'}, CO=d.colors.map(c=>c[0]);
   const cbtn=c=>`<i style="background:${CH[c]||'#fff'}"></i>${esc(CN[c]||c)}`;
   let h='<div class="hint">Ролик в готовом образе. Поправьте текст, уберите лишнее и нажмите «Пересобрать». Новый ролик придёт в чат, сборка идёт несколько минут.</div>';
   const canMv=!!d.url&&(d.beats.some(b=>b.pos&&b.pos.t1!==undefined)||!!(d.hook&&d.hook.pos)||(d.cards||[]).some(c=>c.pos)); let MV=false;
