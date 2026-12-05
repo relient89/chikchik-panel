@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='7def83edb4';
+(function(){ var B='25f5eef5e2';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -91,6 +91,13 @@ svg{display:block}
 .ftile .fk.main{background:var(--acc);color:#111}
 .ftile .fx{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:15px;display:grid;place-items:center}
 .ftile .fi{flex:1;display:grid;place-items:center;opacity:.55}
+.ftile{overflow:hidden}
+.ftile .ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:0}
+.ftile.pic::after{content:"";position:absolute;inset:40% 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,.8));z-index:0;pointer-events:none}
+.ftile.pic .fi{visibility:hidden}
+.ftile.pic .fn,.ftile.pic .fd,.ftile.pic .bar,.ftile .fk,.ftile .fx{z-index:1}
+.ftile.pic .fn,.ftile.pic .fd,.ftile.pic .bar{position:relative;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.ftile.gone{opacity:.35;pointer-events:none}
 .ftile.add{border-style:dashed;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:13px}
 .ftile.add b{font-size:28px;font-weight:400;line-height:1}
 .ftile .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
@@ -2733,6 +2740,7 @@ function pickFiles(kind, orig){ if(noMont()) return lockMsg(); if(PICK) PICK.rem
     if(prep){ const k=UPS.indexOf(prep); if(k>=0){ UPS.splice(k,1); upBusy--; } prep=null; }
     const list=fs.map((f,i)=>({name:f.name,kind,p:0,q:i>0?1:0,n:i+1,of:fs.length}));      /* все файлы видны сразу, по очереди */
     list.forEach(pr=>{ UPS.push(pr); upBusy++; }); if(sheet) renderSheet(); render();
+    fs.forEach((f,i)=>{ fileThumb(f).then(u=>{ if(!u) return; THUMBS[f.name]=u; list[i].thumb=u; const el=upTile(f.name); if(el&&!el.querySelector('.ft')) tilePic(el,u); }); });
     for(let i=0;i<fs.length;i++){ if(list[i].cancelled){ UPS.splice(UPS.indexOf(list[i]),1); upBusy--; continue; } await upOne(kind,fs[i],list[i]); }
     inp.remove(); if(PICK===inp) PICK=null; };
   inp.addEventListener('change',go); inp.addEventListener('input',go); inp.click();
@@ -2749,6 +2757,22 @@ function upWhole(kind,f,onp,pr,rid){ return new Promise((ok,bad)=>{ const x=new 
   x.upload.onprogress=e=>{ if(e.lengthComputable) onp(e.loaded/e.total); };
   x.onload=()=>{ let d={}; try{ d=JSON.parse(x.responseText); }catch(e){} if(x.status===200) ok(d); else bad(Object.assign(new Error(d.error||('Ошибка '+x.status)),{final:x.status>=400&&x.status<500})); };
   x.onerror=x.ontimeout=x.onabort=()=>bad(new Error('связь прервалась')); x.send(f); }); }
+/* Первый кадр файла на плитке (владелец 06.12: «нажимаешь нечаянно не то, и не знаешь, какое видео выбрал»). Пока файл
+   грузится, кадр берётся прямо из него на телефоне; после загрузки его отдаёт сервер, а свой остаётся запасным. */
+const THUMBS={};
+function fileThumb(f){ return new Promise(ok=>{ let url=''; const fin=v=>{ try{ if(url) URL.revokeObjectURL(url); }catch(e){} ok(v||''); };
+  try{ url=URL.createObjectURL(f);
+    const draw=(el,w,h)=>{ if(!w||!h) return ''; const c=document.createElement('canvas'), k=Math.min(1,240/w); c.width=Math.round(w*k); c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(el,0,0,c.width,c.height); return c.toDataURL('image/jpeg',0.7); };
+    if(/^image\//.test(f.type||'')){ const im=new Image(); im.onload=()=>{ let u=''; try{ u=draw(im,im.naturalWidth,im.naturalHeight); }catch(e){} fin(u); }; im.onerror=()=>fin(''); im.src=url; return; }
+    const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; let done=false;
+    const shot=()=>{ if(done) return; done=true; let u=''; try{ u=draw(v,v.videoWidth,v.videoHeight); }catch(e){} v.removeAttribute('src'); try{ v.load(); }catch(e){} fin(u); };
+    v.onloadeddata=()=>{ try{ v.currentTime=Math.min(0.1,(v.duration||1)/2); }catch(e){ shot(); } }; v.onseeked=shot; v.onerror=()=>{ if(!done){ done=true; fin(''); } };
+    setTimeout(()=>{ if(!done){ if(v.readyState>=2) shot(); else { done=true; fin(''); } } },6000); v.src=url;
+  }catch(e){ fin(''); } }); }
+function tilePic(t,src,alt){ if(!src&&!alt) return; const im=document.createElement('img'); im.className='ft'; im.alt=''; im.loading='lazy';
+  im.onload=()=>t.classList.add('pic'); im.onerror=()=>{ if(alt&&im.src!==alt&&!im.dataset.alt){ im.dataset.alt='1'; im.src=alt; } else { im.remove(); t.classList.remove('pic'); } };
+  im.src=src||alt; t.insertBefore(im,t.firstChild); }
 function upTile(name){ return [...document.querySelectorAll('[data-up]')].find(x=>x.dataset.up===name); }
 function upSay(pr,txt){ if(!upTile(pr.name)) toast(txt); }      /* проценты одним местом: плитка, а без неё — строка сверху */
 async function upOne(kind,f,pre){ const pr=pre||{name:f.name,kind,p:0}; pr.q=0; if(!pre){ upBusy++; UPS.push(pr); } if(sheet) renderSheet(); drawUps();
@@ -2774,15 +2798,26 @@ async function upOne(kind,f,pre){ const pr=pre||{name:f.name,kind,p:0}; pr.q=0; 
       pr.p=off/f.size; drawUps(); upSay(pr,`Загружаю${pr.of>1?' '+pr.n+' из '+pr.of:''} «${f.name}» · ${Math.round(pr.p*100)} %`); }      /* ход загрузки виден всегда (владелец 2026-11-18) */
     pr.p=1; pr.wait=1; drawUps();
     toast('Обрабатываю видео…'); AS=await api(`/api/up/${s.id}/done`,{method:'POST'}); API=API||API0; toast(kind==='insert'?'✓ Вставка добавлена':'✓ Видео добавлено'); }
-  catch(e){ toast(pr.cancelled?'Загрузка отменена':'Не загрузилось «'+f.name+'»: '+e.message); }
+  catch(e){ if(!pr.cancelled) toast('Не загрузилось «'+f.name+'»: '+e.message); }
   finally{ const k=UPS.indexOf(pr); if(k>=0) UPS.splice(k,1); upBusy--; upGuard(); if(sheet) renderSheet(); render(); } }
 /* идёт загрузка — Telegram спросит «закрыть?», если человек закрывает приложение (2026-11-28: закрыли — видео слетело) */
 function upGuard(){ try{ if(!tg) return; if(upBusy>0) tg.enableClosingConfirmation(); else tg.disableClosingConfirmation(); }catch(e){} }
 function upLabel(u){ const n=u.of>1?u.n+' из '+u.of+' · ':''; return u.prep?'телефон готовит…':u.q?n+'в очереди':u.wait?n+'обрабатываю…':n+Math.round(u.p*100)+' %'; }
 function drawUps(){ upGuard(); for(const pr of UPS){ const el=upTile(pr.name); if(!el) continue;
   el.querySelector('.bar i').style.width=Math.round(pr.p*100)+'%'; el.querySelector('.fd').textContent=upLabel(pr); } }
-async function apiDel(kind,i){ try{ AS=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,i,j:JID()})}); }
-  catch(e){ toast(e.message); } if(sheet) renderSheet(); render(); }
+/* Удаление: файл пропадает с экрана сразу, запрос идёт следом (владелец 06.12: «нажимаешь удалить, очень долго думает»).
+   Несколько удалений подряд сервер выполняет по очереди; его ответ кладём на экран, когда отработали все. */
+let delWait=0, delChain=Promise.resolve();
+function apiDel(kind,i){ const j=JID();
+  if(AS){ if(kind==='insert') AS.inserts.splice(i,1); else if(i>0) AS.parts.splice(i-1,1); else if(AS.parts.length) AS.main=AS.parts.shift(); else AS.main=null; }
+  if(sheet) renderSheet(); render(); delWait++;
+  delChain=delChain.then(async()=>{ let st=null, err=null;
+    try{ st=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,i,j})}); }catch(e){ err=e; }
+    delWait--;
+    if(err){ toast('Не удалилось: '+err.message); try{ await loadState(); }catch(e){} }
+    else if(!delWait) AS=st;
+    if(err||!delWait){ if(sheet) renderSheet(); render(); } });
+  return delChain; }
 function fmmss(t){ t=Math.round(t||0); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
 /* время с десятыми: 1:05,3 — в редакторе видно секунды (владелец 2026-11-23) */
 function fsec2(t){ t=Math.max(0,+t||0); const m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(1).replace('.',','); }
@@ -2790,12 +2825,15 @@ function ftiles(box, head, items, kind, canAdd, foot, addFn){ const h=document.c
   const g=document.createElement('div'); g.className='ftiles';
   items.forEach(it=>{ const t=document.createElement('div'); t.className='ftile';
     t.innerHTML=`<span class="fk${it.main?' main':''}">${it.tag}</span>${it.del?'<button class="fx" aria-label="Убрать">✕</button>':''}<span class="fi">${it.photo?IC.insv:IC.raw}</span><span class="fn"></span><span class="fd">${it.dur!=null?fmmss(it.dur):''}</span>`;
-    t.querySelector('.fn').textContent=it.name; if(it.del) t.querySelector('.fx').onclick=it.del; g.appendChild(t); });
-  UPS.filter(u=>u.kind===kind).forEach(u=>{ const t=document.createElement('div'); t.className='ftile'; t.dataset.up=u.name;
+    t.querySelector('.fn').textContent=it.name; if(it.del) t.querySelector('.fx').onclick=()=>{ t.classList.add('gone'); it.del(); };
+    tilePic(t,it.thumb?(API||API0)+it.thumb:'',THUMBS[it.name]||''); g.appendChild(t); });
+  UPS.filter(u=>u.kind===kind&&!u.hide).forEach(u=>{ const t=document.createElement('div'); t.className='ftile'; t.dataset.up=u.name;
     t.innerHTML=`<span class="fi">${IC.raw}</span><span class="fn"></span><span class="fd">${upLabel(u)}</span><span class="bar"><i style="width:${Math.round(u.p*100)}%"></i></span><button class="fx" aria-label="Отменить загрузку">✕</button>`;
-    t.querySelector('.fn').textContent=u.name; t.querySelector('.fx').onclick=()=>{ u.cancelled=true;
+    t.querySelector('.fn').textContent=u.name; tilePic(t,u.thumb||THUMBS[u.name]||'');
+    t.querySelector('.fx').onclick=()=>{ u.cancelled=true;
       if(u.prep&&u.drop){ u.drop(); return; }          // «телефон готовит видео» — просто убрать
-      try{ u.xhr&&u.xhr.abort(); }catch(e){} toast('Отменяю загрузку…'); }; g.appendChild(t); });
+      /* плитка уходит сразу, не дожидаясь ответа сети (владелец 06.12: «в момент загрузки не убирается») */
+      try{ u.xhr&&u.xhr.abort(); }catch(e){} u.hide=1; t.remove(); toast('Загрузка отменена'); }; g.appendChild(t); });
   if(canAdd && kind==='insert' && !addFn){ [['Видео','video'],['Фото','image']].forEach(([nm,md])=>{ const a=document.createElement('button'); a.className='ftile add'; a.dataset.media=md; a.innerHTML='<b>＋</b>'+nm; a.onclick=()=>pickFiles(kind,md); g.appendChild(a); }); }
   else if(canAdd){ const a=document.createElement('button'); a.className='ftile add'; a.innerHTML='<b>＋</b>Добавить'; a.onclick=addFn||(()=>pickFiles(kind)); g.appendChild(a); }
   box.appendChild(g);
