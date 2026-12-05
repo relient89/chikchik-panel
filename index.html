@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='ab384436f6';
+(function(){ var B='263ecc9a46';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2604,10 +2604,6 @@ function renderAutoFx(target){ const box=target||$('#autoFx'); if(!box) return; 
     sw(IC.sub,'Субтитры','',!!P.captions,v=>{ P.captions=v; }),
     sw(IC.card,'Плашки','главные мысли поверх видео',!!P.cards,v=>{ P.cards=v; }),
     sw(IC.cam,'Камера к лицу','наезды в такт речи',P.camera&&P.camera!=='off',v=>{ P.camera=v?'punch':'off'; }),
-    sw(IC.sm,'Мемы','смешная вставка к месту, не чаще раза в минуту',P.memes&&P.memes!=='off',v=>{ P.memes=v?'clean':'off'; }),
-    ...(P.memes&&P.memes!=='off'?[lrow(IC.sm,'Какие мемы',P.memes==='all'?'и с ненормативной лексикой':'без ненормативной лексики',P.memes==='all'?'все':'обычные',
-      e=>popup(e.currentTarget,'Мемы',[['Обычные','без ненормативной лексики'],['С ненормативной лексикой','обычные и с ненормативной лексикой']],
-        P.memes==='all'?1:0,i=>{ P.memes=i?'all':'clean'; renderAutoFx(); }))]:[]),
     sw(IC.mic,'Голос чище и громче','',!!P.voice,v=>{ P.voice=v; }),
     lrow(IC.face,'Атмосфера','свет поверх видео',(ATMO.find(x=>x[0]===(P.atmo||''))||ATMO[0])[1].toLowerCase(),
       e=>popup(e.currentTarget,'Атмосфера',ATMO.map(x=>[x[1],x[2]]),Math.max(0,ATMO.findIndex(x=>x[0]===(P.atmo||''))),i=>{ P.atmo=ATMO[i][0]; atmoTouched=true; renderAutoFx(); })),
@@ -3276,7 +3272,8 @@ function go(id){ curView=id; $$('.view').forEach(v=>v.classList.toggle('on',v.da
 function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg'+(P.auto?' on':'')+(curView==='edit'?'':' off');
   a.setAttribute('aria-checked',!!P.auto); a.setAttribute('aria-label','Сделай красиво: '+(P.auto?'включено':'выключено'));
   document.body.classList.toggle('autoon', !!P.auto); }
-function toggleAuto(){ P.auto=!P.auto; if(P.auto && !P.fmt){ P.fmt='head'; fmtTouched=true; }      /* автомонтаж: паузы вырежу сам */
+function toggleAuto(){ P.auto=!P.auto; if(P.auto && !P.fmt){ P.fmt='head'; fmtTouched=true; } if(P.auto) P.memes='off';      /* в «Сделай красиво» мемов нет (владелец 05.12) */
+       /* автомонтаж: паузы вырежу сам */
   if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.'); }
 function nav(){ const tb=$('#tabbar'); tb.innerHTML=''; NAV.forEach(([id,ic,nm])=>{ const b=document.createElement('button'); b.className=id===curView?'on':'';
   b.innerHTML=IC[ic].replace(/width="\d+" height="\d+"/,'width="22" height="22"')+nm; b.onclick=()=>go(id); tb.appendChild(b);
