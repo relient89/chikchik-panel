@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='9ef780b925';
+(function(){ var B='e9090cc0cf';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -126,7 +126,7 @@ svg{display:block}
 /* Владелец 08.12: при «Сделай красиво» пример на главном экране в оформлении образа (шрифты, цвета и ярлыки из obrazy/build.py, бордовая палитра) */
 .lookdemo{position:absolute;inset:0;display:none;pointer-events:none}
 .autoon .lookdemo{display:block}
-.autoon #capbox,.autoon #cardbox{visibility:hidden}
+.autoon #capbox,.autoon #cardbox{display:none!important}      /* владелец 08.12: маркер в плашке (.hl.on) просвечивал сквозь visibility */
 .ld-vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 42%,transparent 40%,rgba(14,8,12,.62) 100%)}
 .ld-ph{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0;animation:ldShow 7.5s infinite both}
 .ld-ph.p2{animation-delay:2.5s}.ld-ph.p3{animation-delay:5s}
