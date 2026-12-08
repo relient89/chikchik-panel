@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='8eb118ebd0';
+(function(){ var B='9ef780b925';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2164,8 +2164,8 @@ let FR=[], frKey='', frShown='', FF=[], cardK=-2;
 function placeCard(k){ const cb=$('#cardbox'), h=($('#cardzoom').offsetHeight||300)*0.9, f=FF[k]; let top=840, side=0;
   if(f){ const y0=f[1]*2, y1=(f[1]+f[3])*2, x0=f[0]*2, x1=(f[0]+f[2])*2, CAP=1220, gap=16+0.04*(y1-y0);
     if(y1+gap+h<=CAP) top=y1+gap;
-    else if(y0-74-h>=160) top=y0-74-h;      /* владелец 08.12: плашка над головой чуть выше */
-    else if(y0-24-h>=160) top=160;
+    else if(y0-140-h>=120) top=y0-140-h;      /* владелец 08.12: плашка над головой выше */
+    else if(y0-24-h>=120) top=120;
     else { top=Math.max(160,Math.min(840,y0)); side=(x0+x1)/2>540?-1:1; } }
   cb.style.top=top+'px'; cb.style.justifyContent=side<0?'flex-start':side>0?'flex-end':'center';
   cb.style.paddingLeft=side<0?'80px':'0'; cb.style.paddingRight=side>0?'140px':'0'; }
@@ -2695,9 +2695,9 @@ $('#insMode').onclick=()=>{ const i=INSM.findIndex(x=>x[0]===P.ins_mode); P.ins_
 $('#insHead').onclick=()=>$('#insbox').classList.toggle('open');
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{ P.auto=b.dataset.auto==='1'; render(); });
 $('#fmtSide').onclick=()=>popup($('#fmtSide'),'Формат ролика',FMT.map(x=>[x[1],x[2]]),FMT.findIndex(x=>x[0]===fmtOf()),i=>{ setFmt(i); renderAfmt(); });
-let toastT=null; function toast(t){ const el=$('#toast'); el.textContent=t;
+let toastT=null; function toast(t,ms){ const el=$('#toast'); el.textContent=t;
   if(UI3){ const tb=$('#top3'); if(tb){ el.style.top=(tb.getBoundingClientRect().bottom+8)+'px'; } }      /* ниже строки «Сохранить / Смонтировать», а не поверх неё */
-  el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),6500); }      /* владелец 2026-11-16: дольше, чтобы успеть прочитать */
+  el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),ms||6500); }      /* владелец 2026-11-16: дольше, чтобы успеть прочитать */
 $('#plusBtn').onclick=()=>toast('Пока ролик отправляется боту прямо в чат: закройте это окно и пришлите видео. Загрузка отсюда и просмотр на своём ролике появятся после переезда на наш сервер.');
 /* Прокрутка по горизонтали мышью: колёсико (вертикальное тоже), перетаскивание. На телефоне ничего не меняется (там палец). */
 function hscroll(el){ if(!el||el._hs) return; el._hs=1;
@@ -3442,7 +3442,7 @@ function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg
   document.body.classList.toggle('autoon', !!P.auto); }
 function toggleAuto(){ P.auto=!P.auto; if(P.auto){ P.fmt='head'; fmtTouched=true; }      /* «Чистая речь» ставится сама (владелец 08.12) */ if(P.auto) P.memes='off';      /* в «Сделай красиво» мемов нет (владелец 05.12) */
        /* автомонтаж: паузы вырежу сам */
-  if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.'); }
+  if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.', 3000); }      /* владелец 08.12: 3 секунды */
 function nav(){ const tb=$('#tabbar'); tb.innerHTML=''; NAV.forEach(([id,ic,nm])=>{ const b=document.createElement('button'); b.className=id===curView?'on':'';
   b.innerHTML=IC[ic].replace(/width="\d+" height="\d+"/,'width="22" height="22"')+nm; b.onclick=()=>go(id); tb.appendChild(b);
     if(UI3 && id==='jobs'){ const a=document.createElement('button'); a.id='autoTg'; a.type='button'; a.setAttribute('role','switch');
