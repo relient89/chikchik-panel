@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='124528f488';
+(function(){ var B='8b81ce73ac';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -684,16 +684,17 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
     conic-gradient(from var(--atga),var(--acc),#fff,var(--acc),rgba(255,255,255,.15) 55%,var(--acc) 80%,#fff,var(--acc)) border-box;
   animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite}
 .tabbar .autotg.on{color:#111318;
-  background:linear-gradient(120deg,var(--acc),#fff 45%,var(--acc) 70%) padding-box,
+  background:linear-gradient(120deg,rgba(0,0,0,.16),rgba(255,255,255,.2) 45%,rgba(0,0,0,.16) 70%) padding-box,
+    linear-gradient(var(--acc),var(--acc)) padding-box,
     conic-gradient(from var(--atga),#fff,var(--acc),#fff,var(--acc),#fff) border-box;
-  background-size:220% 100%,100% 100%;animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite,atgFill 2.6s ease-in-out infinite}
+  background-size:220% 100%,100% 100%,100% 100%;animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite,atgFill 2.6s ease-in-out infinite}
 .tabbar .autotg.on .ai{color:#111318;filter:drop-shadow(0 0 4px #fff)}
 .tabbar .autotg{padding:5px 1px}.tabbar .autotg .ai{margin-right:22px}
 .tabbar .autotg::before{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 47%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.55) 53%,transparent 70%);
-  background-size:260% 100%;animation-duration:2.4s}
+  background-size:260% 100%;animation-duration:1.6s}
 @keyframes atgSpin{to{--atga:360deg}}
-@keyframes atgGlow2{0%,100%{box-shadow:0 0 8px var(--acc-a2),0 0 0 0 var(--acc-a1)}50%{box-shadow:0 0 26px var(--acc),0 0 0 5px var(--acc-a1)}}
-@keyframes atgFill{0%,100%{background-position:0% 0,0 0}50%{background-position:100% 0,0 0}}
+@keyframes atgGlow2{0%,100%{box-shadow:0 0 4px var(--acc-a1)}50%{box-shadow:0 0 12px var(--acc-a2)}}      /* владелец 08.12: свечение было чересчур */
+@keyframes atgFill{0%,100%{background-position:0% 0,0 0,0 0}50%{background-position:100% 0,0 0,0 0}}
 @media (prefers-reduced-motion:reduce){.tabbar .autotg,.tabbar .autotg::before,.tabbar .autotg .ai,.tabbar .autotg .ai::after{animation:none}}
 .ui3.autoon .tools3{display:none}
 .ui3 .strip3{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
