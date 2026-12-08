@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='5b1f59d1a4';
+(function(){ var B='b7650e3ba3';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -3458,7 +3458,7 @@ function go(id){ curView=id; $$('.view').forEach(v=>v.classList.toggle('on',v.da
 function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg'+(P.auto?' on':'')+(curView==='edit'?'':' off');
   a.setAttribute('aria-checked',!!P.auto); a.setAttribute('aria-label','Сделай красиво: '+(P.auto?'включено':'выключено'));
   document.body.classList.toggle('autoon', !!P.auto); }
-function toggleAuto(){ P.auto=!P.auto; if(P.auto){ P.fmt='head'; fmtTouched=true; }      /* «Чистая речь» ставится сама (владелец 08.12) */ if(P.auto) P.memes='off';      /* в «Сделай красиво» мемов нет (владелец 05.12) */
+function toggleAuto(){ P.auto=!P.auto; if(P.auto){ P.fmt='head'; fmtTouched=true; }      /* «Чистая речь» ставится сама (владелец 08.12) */ if(P.auto){ P.memes='off'; P.music='off'; }      /* в «Сделай красиво» мемов нет (владелец 05.12) и музыка сама не ставится (08.12), включается переключателем */
        /* автомонтаж: паузы вырежу сам */
   if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.', 3000); }      /* владелец 08.12: 3 секунды */
 function nav(){ const tb=$('#tabbar'); tb.innerHTML=''; NAV.forEach(([id,ic,nm])=>{ const b=document.createElement('button'); b.className=id===curView?'on':'';
