@@ -213,8 +213,10 @@ function bcForm(pre){ const e=pre||{}; return `<textarea class="ainp" id="aBcT" 
     <input type="file" id="aBcF" accept="image/png,image/jpeg,video/mp4,video/quicktime" style="display:none">
     <div id="aBcP" style="display:none;margin-top:10px"></div>
     <button class="pbtn" id="aBcPick" style="${bcBtn}">${e.kind?'🔁 Заменить картинку или видео':'🖼 Добавить картинку или видео'}</button>
-    <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Кнопка: надпись, например Попробовать" value="${esc(e.btn_text||'')}">
-    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка (без неё кнопка откроет приложение)" value="${esc(e.btn_url||'')}">`; }
+    <div class="note" style="margin:12px 0 4px">Надпись на кнопке</div>
+    <input class="ainp" id="aBcBt" style="min-height:0;height:46px" maxlength="40" placeholder="Например: Попробовать" value="${esc(e.btn_text||'')}">
+    <div class="note" style="margin:10px 0 4px">Ссылка кнопки. Пусто: кнопка откроет приложение</div>
+    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Можно не заполнять" value="${esc(e.btn_url||'')}">`; }
 function bcBind(){ BCM=null; const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#aBcF'), t0=pick.textContent;
   const up=async(blob,kind,url)=>{ pick.disabled=true; pick.textContent='Загружаю…';
     try{ const r=await api('/api/admin/bc_media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
