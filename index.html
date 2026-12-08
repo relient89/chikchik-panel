@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='acd3ac6b8f';
+(function(){ var B='8eb118ebd0';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2164,7 +2164,8 @@ let FR=[], frKey='', frShown='', FF=[], cardK=-2;
 function placeCard(k){ const cb=$('#cardbox'), h=($('#cardzoom').offsetHeight||300)*0.9, f=FF[k]; let top=840, side=0;
   if(f){ const y0=f[1]*2, y1=(f[1]+f[3])*2, x0=f[0]*2, x1=(f[0]+f[2])*2, CAP=1220, gap=16+0.04*(y1-y0);
     if(y1+gap+h<=CAP) top=y1+gap;
-    else if(y0-24-h>=160) top=y0-24-h;
+    else if(y0-74-h>=160) top=y0-74-h;      /* владелец 08.12: плашка над головой чуть выше */
+    else if(y0-24-h>=160) top=160;
     else { top=Math.max(160,Math.min(840,y0)); side=(x0+x1)/2>540?-1:1; } }
   cb.style.top=top+'px'; cb.style.justifyContent=side<0?'flex-start':side>0?'flex-end':'center';
   cb.style.paddingLeft=side<0?'80px':'0'; cb.style.paddingRight=side>0?'140px':'0'; }
@@ -2439,7 +2440,7 @@ function drawMain(t){const st=ST[P.style]||ST.focus, tl=tlOf(st.id, P.cap_words)
   if(tl[i].line) freshCap();
   const s=tl[i]; if(!s.exit){ capin.innerHTML=s.html; const z0=P.cap_size/100;
   const maxW=(1080-220)*0.86, w=capin.scrollWidth*z0; zs(capin, w>maxW ? z0*maxW/w*0.98 : z0);
-  capbox.style.top = capTop(s.zone? 1220 : 1340)+'px'; }      /* владелец 08.12: подписи чуть ниже */
+  capbox.style.top = capTop(s.zone? 1260 : 1380)+'px'; }      /* владелец 08.12: подписи чуть ниже */
   anim(capin, s); }
 
 // ---------- плитки с живым примером ----------
