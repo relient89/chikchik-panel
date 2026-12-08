@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='141ebcbde2';
+(function(){ var B='6b12059abb';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2049,7 +2049,7 @@ try{ const t=Q.get('t'); if(['face','warm','back'].includes(t)) P.atmo=t; }catch
 /* Готовый образ (владелец 04.12): ролик целиком в одном стиле, оформление подобрано. Кнопку видит только тот, кому бот
    передал o= в адресе (пока владелец). Настройка идёт вне кода настроек, как свет и ретушь */
 const LOOK_OK=Q.has('o'), LOOKS=[['','Выкл','оформление как выбрано в панели'],['obrazy','Образы под смысл','слова разными шрифтами, предметы и сцены по смыслу, музыка']];
-let lookTouched=false; try{ const o=Q.get('o'); if(LOOK_OK && LOOKS.some(x=>x[0]===o)) P.ready_look=o; }catch(e){}
+let lookTouched=false; try{ const o=Q.get('o'); if(LOOK_OK && o && o!=='-'){ P.ready_look=''; lookTouched=true; } }catch(e){}      /* владелец 08.12: образ теперь в «Сделай красиво», отдельная кнопка убрана, прежний выбор снимается */
 /* Облако Telegram (своё у каждого пользователя бота): приложение помнит настройки, даже если клиент открыл его
    по общему адресу без кода. Формат выбирают и в чате, поэтому из облака он не берётся и не отправляется, пока его
    не тронули здесь. */
@@ -2101,10 +2101,10 @@ const TOOLS3=[
   ['memes','Мемы',()=>IC.sm,'memes3',()=>!!P.memes&&P.memes!=='off'],
   ['atmo','Свет',()=>IC.sun,'atmo3',()=>!!P.atmo],
   ['pic','Камера',()=>IC.cam,'pic',()=>P.camera!=='off'||P.speed!==100],
-  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret').filter(t=>LOOK_OK||t[0]!=='look');
+  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret').filter(t=>t[0]!=='look');
 const LOOK_KEEP=['format','look'];      // в готовом образе оформление подобрано: остальные кнопки убраны, чтобы не путать
 function renderTools3(){ if(!UI3) return; const box=$('#tools3'), sl=box.scrollLeft; box.innerHTML='';
-  TOOLS3.filter(t=>!P.ready_look||LOOK_KEEP.includes(t[0])).forEach(([id,name,ic,sh,on,big])=>{ const b=document.createElement('button'); b.type='button'; const o=on(); b.className='tool3'+(o?' on':'')+(sheet===sh?' cur':'')+(big?' big':''); b.dataset.t=id;
+  TOOLS3.forEach(([id,name,ic,sh,on,big])=>{ const b=document.createElement('button'); b.type='button'; const o=on(); b.className='tool3'+(o?' on':'')+(sheet===sh?' cur':'')+(big?' big':''); b.dataset.t=id;
     b.innerHTML=`<i class="t3i" aria-hidden="true">${ic()}</i><span>${name}</span>${big?'<b class="msw" aria-hidden="true"></b>':''}`; if(big) b.setAttribute('aria-pressed',o); b.setAttribute('aria-label',name+(big?(o?': включено':': выключено'):'')); b.onclick=()=>openSheet(sh); box.appendChild(b); });
   box.scrollLeft=sl; }
 /* полоска состава вместо монтажной ленты: основное видео, части, вставки и «+» */
