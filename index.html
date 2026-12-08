@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='56b47dceec';
+(function(){ var B='8792032e17';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -677,6 +677,23 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 @keyframes atgStar{0%,100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 3px var(--acc-a2)) brightness(1)}
   50%{transform:scale(1.16) rotate(12deg);filter:drop-shadow(0 0 9px var(--acc)) brightness(1.35)}}
 @keyframes atgSpark{0%,100%{opacity:0;transform:scale(.4)}45%,55%{opacity:1;transform:scale(1)}}
+/* Владелец 08.12: «плохо выделяется, можно ещё максимально»: бегущая цветная рамка, сильное свечение, во включённом виде заливка акцентом. */
+@property --atga{syntax:'<angle>';initial-value:0deg;inherits:false}
+.tabbar .autotg{border:2px solid transparent;color:#fff;font-weight:800;
+  background:linear-gradient(#1b2114,#1b2114) padding-box,
+    conic-gradient(from var(--atga),var(--acc),#fff,var(--acc),rgba(255,255,255,.15) 55%,var(--acc) 80%,#fff,var(--acc)) border-box;
+  animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite}
+.tabbar .autotg.on{color:#111318;
+  background:linear-gradient(120deg,var(--acc),#fff 45%,var(--acc) 70%) padding-box,
+    conic-gradient(from var(--atga),#fff,var(--acc),#fff,var(--acc),#fff) border-box;
+  background-size:220% 100%,100% 100%;animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite,atgFill 2.6s ease-in-out infinite}
+.tabbar .autotg.on .ai{color:#111318;filter:drop-shadow(0 0 4px #fff)}
+.tabbar .autotg{padding:5px 1px}.tabbar .autotg .ai{margin-right:22px}
+.tabbar .autotg::before{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 47%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.55) 53%,transparent 70%);
+  background-size:260% 100%;animation-duration:2.4s}
+@keyframes atgSpin{to{--atga:360deg}}
+@keyframes atgGlow2{0%,100%{box-shadow:0 0 8px var(--acc-a2),0 0 0 0 var(--acc-a1)}50%{box-shadow:0 0 26px var(--acc),0 0 0 5px var(--acc-a1)}}
+@keyframes atgFill{0%,100%{background-position:0% 0,0 0}50%{background-position:100% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.tabbar .autotg,.tabbar .autotg::before,.tabbar .autotg .ai,.tabbar .autotg .ai::after{animation:none}}
 .ui3.autoon .tools3{display:none}
 .ui3 .strip3{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
