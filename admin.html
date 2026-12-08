@@ -213,8 +213,8 @@ function bcForm(pre){ const e=pre||{}; return `<textarea class="ainp" id="aBcT" 
     <input type="file" id="aBcF" accept="image/png,image/jpeg,video/mp4,video/quicktime" style="display:none">
     <div id="aBcP" style="display:none;margin-top:10px"></div>
     <button class="pbtn" id="aBcPick" style="${bcBtn}">${e.kind?'🔁 Заменить картинку или видео':'🖼 Добавить картинку или видео'}</button>
-    <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Надпись на кнопке (не обязательно)" value="${esc(e.btn_text||'')}">
-    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка https://… или слово: приложение" value="${esc(e.btn_url||'')}">`; }
+    <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Кнопка: надпись, например Попробовать" value="${esc(e.btn_text||'')}">
+    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка (без неё кнопка откроет приложение)" value="${esc(e.btn_url||'')}">`; }
 function bcBind(){ BCM=null; const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#aBcF'), t0=pick.textContent;
   const up=async(blob,kind,url)=>{ pick.disabled=true; pick.textContent='Загружаю…';
     try{ const r=await api('/api/admin/bc_media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
@@ -231,7 +231,7 @@ function bcBind(){ BCM=null; const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#
     im.onerror=()=>toast('Картинка не открылась, нужен JPG или PNG'); im.src=u; }; }
 function bcBody(needText){ const t=$('#aBcT').value.trim(), bt=$('#aBcBt').value.trim(), bu=$('#aBcBu').value.trim();
   if(needText && t.length<3 && !BCM){ toast('Напишите сообщение или добавьте файл'); return null; }
-  if(!!bt!==!!bu){ toast('Для кнопки нужны и надпись, и ссылка'); return null; }
+  if(!bt && /[.\/]/.test(bu)){ toast('Для кнопки со ссылкой нужна надпись'); return null; }
   return {text:t,media:!!BCM,btn_text:bt,btn_url:bu}; }
 const bcBusy=(b,on,t)=>{ b.disabled=on; if(on){ b.dataset.t=b.textContent; b.textContent=t; } else b.textContent=b.dataset.t; };
 async function aBc(){ BCE=null; $('#apane').innerHTML=`<div class="box glass"><h4>Сообщение всем</h4><div class="note" style="margin:0 0 8px">Придёт каждому, кто запускал бота. Можно добавить картинку или видео и кнопку со ссылкой. Жирный текст: **вот так**. Сначала отправьте себе на пробу.</div>
