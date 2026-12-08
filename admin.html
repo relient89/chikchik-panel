@@ -214,7 +214,7 @@ function bcForm(pre){ const e=pre||{}; return `<textarea class="ainp" id="aBcT" 
     <div id="aBcP" style="display:none;margin-top:10px"></div>
     <button class="pbtn" id="aBcPick" style="${bcBtn}">${e.kind?'🔁 Заменить картинку или видео':'🖼 Добавить картинку или видео'}</button>
     <input class="ainp" id="aBcBt" style="min-height:0;height:46px;margin-top:10px" maxlength="40" placeholder="Надпись на кнопке (не обязательно)" value="${esc(e.btn_text||'')}">
-    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка кнопки: https://…" value="${esc(e.btn_url||'')}">`; }
+    <input class="ainp" id="aBcBu" style="min-height:0;height:46px" maxlength="300" placeholder="Ссылка https://… или слово: приложение" value="${esc(e.btn_url||'')}">`; }
 function bcBind(){ BCM=null; const pick=$('#aBcPick'), prev=$('#aBcP'), inp=$('#aBcF'), t0=pick.textContent;
   const up=async(blob,kind,url)=>{ pick.disabled=true; pick.textContent='Загружаю…';
     try{ const r=await api('/api/admin/bc_media',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:blob});
