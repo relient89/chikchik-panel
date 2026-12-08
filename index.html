@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='2c7f9905a2';
+(function(){ var B='56b47dceec';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -661,6 +661,23 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 .tabbar .autotg.on .ai{opacity:1}
 .tabbar .autotg.on .msw{background:var(--acc)}.tabbar .autotg.on .msw::after{transform:translateX(9px);background:#111318}
 .tabbar .autotg.off{visibility:hidden}
+/* Владелец 08.12: «Сделай красиво» волшебная и яркая: звёздочка мерцает и переливается, по кнопке пробегает блик, рамка дышит. Размер прежний. */
+.tabbar .autotg{overflow:hidden;isolation:isolate;animation:atgGlow 2.6s ease-in-out infinite}
+.tabbar .autotg::before{content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.34) 45%,var(--acc-a2) 50%,rgba(255,255,255,.34) 55%,transparent 70%);
+  background-size:260% 100%;background-position:130% 0;animation:atgSweep 3.2s ease-in-out infinite}
+.tabbar .autotg .ai{opacity:1;color:var(--acc);animation:atgStar 1.8s ease-in-out infinite;filter:drop-shadow(0 0 4px var(--acc-a2))}
+.tabbar .autotg .ai::after{content:'';position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;
+  margin:-14px 0 0 16px;box-shadow:-20px 18px 0 -1px #fff;opacity:0;animation:atgSpark 1.8s ease-in-out infinite}
+.tabbar .autotg .ai{position:relative}
+@keyframes atgGlow{0%,100%{border-color:var(--rim);box-shadow:0 0 0 transparent}50%{border-color:var(--acc);box-shadow:0 0 14px var(--acc-a2)}}
+.tabbar .autotg.on{animation-name:atgGlowOn}
+@keyframes atgGlowOn{0%,100%{box-shadow:0 0 12px var(--acc-a2)}50%{box-shadow:0 0 22px var(--acc-a2)}}
+@keyframes atgSweep{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
+@keyframes atgStar{0%,100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 3px var(--acc-a2)) brightness(1)}
+  50%{transform:scale(1.16) rotate(12deg);filter:drop-shadow(0 0 9px var(--acc)) brightness(1.35)}}
+@keyframes atgSpark{0%,100%{opacity:0;transform:scale(.4)}45%,55%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tabbar .autotg,.tabbar .autotg::before,.tabbar .autotg .ai,.tabbar .autotg .ai::after{animation:none}}
 .ui3.autoon .tools3{display:none}
 .ui3 .strip3{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
 .ui3 .strip3 .sc{min-width:0;padding-right:8px}.ui3 .strip3 .sc>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
