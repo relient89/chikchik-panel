@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='6b12059abb';
+(function(){ var B='6a2658e9f6';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -123,28 +123,6 @@ svg{display:block}
 .safe{position:absolute;left:80px;right:140px;top:270px;bottom:420px;border:4px dashed rgba(255,255,255,.4);border-radius:18px;display:none}
 .safe.on{display:block}
 .capbox{position:absolute;left:0;right:0;display:flex;justify-content:center;pointer-events:none;will-change:transform}
-/* Владелец 08.12: при «Сделай красиво» пример на главном экране в оформлении образа (шрифты, цвета и ярлыки из obrazy/build.py, бордовая палитра) */
-.lookdemo{position:absolute;inset:0;display:none;pointer-events:none}
-.autoon .lookdemo{display:block}
-.autoon #capbox,.autoon #cardbox{visibility:hidden}
-.ld-vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 42%,transparent 40%,rgba(14,8,12,.62) 100%)}
-.ld-ph{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0;animation:ldShow 7.5s infinite both}
-.ld-ph.p2{animation-delay:2.5s}.ld-ph.p3{animation-delay:5s}
-.ld-lk{position:absolute;left:0;top:1010px;width:1080px;display:flex;flex-direction:column;align-items:center;gap:24px}
-.ld-row{display:flex;align-items:center;justify-content:center;gap:22px}
-.ld-big,.ld-thin{display:inline-block;font-family:'Alumni';font-weight:800;text-transform:uppercase;line-height:.86;white-space:nowrap}
-.ld-big{font-size:220px}.ld-thin{font-size:118px}
-.ld-cream{color:#f0e8d8;text-shadow:0 6px 26px rgba(10,8,12,.75),0 0 2px rgba(10,8,12,.6)}
-.ld-gold{background:linear-gradient(180deg,#f8e6a0 0%,#e9cf78 42%,#c9a44c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(10,8,12,.8))}
-.ld-crim{color:#d01b47;text-shadow:0 0 26px rgba(197,20,62,.45),0 6px 24px rgba(10,8,12,.85)}
-.ld-hand{display:inline-block;font-family:'Cav';font-weight:700;font-size:104px;line-height:.95;color:#f3da76;-webkit-text-stroke:2.2px #f3da76;text-shadow:0 4px 18px rgba(10,8,12,.9);white-space:nowrap;padding:0 10px}
-.ld-tag{display:inline-block;font-family:'Alumni';font-weight:500;font-size:70px;line-height:1;letter-spacing:.035em;text-transform:uppercase;padding:10px 32px 12px;border-radius:14px;white-space:nowrap;
-  color:#f6eedd;background:linear-gradient(180deg,#b30d38 0%,#8a062a 100%);box-shadow:inset 0 0 0 3px rgba(246,238,221,.62),0 14px 34px rgba(10,6,10,.55)}
-.ld-sub{position:absolute;left:0;top:1590px;width:1080px;text-align:center;font-family:'Alumni';font-weight:800;font-size:78px;line-height:1;text-transform:uppercase;color:#f0e8d8;
-  text-shadow:0 4px 18px rgba(10,8,12,.9),0 0 3px rgba(10,8,12,.8)}
-.ld-sub b{color:#e9cf78}
-@keyframes ldShow{0%{opacity:0;transform:translateY(34px) scale(.97)}5%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-12px)}}
-@media (prefers-reduced-motion:reduce){.ld-ph{animation:none}.ld-ph.p1{opacity:1}}
 .capin{display:inline-block;transform-origin:center}
 .colprev{position:sticky;top:0;z-index:3;display:flex;justify-content:center;align-items:center;min-height:96px;margin:0 0 12px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#3a3f4a,#20242c 60%,#4a3d36)}.colprev .capin{pointer-events:none}
 .rev .cur{animation:wordin .17s ease-out}
@@ -719,7 +697,7 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 @keyframes atgGlow2{0%,100%{box-shadow:0 0 4px var(--acc-a1)}50%{box-shadow:0 0 12px var(--acc-a2)}}      /* владелец 08.12: свечение было чересчур */
 @keyframes atgFill{0%,100%{background-position:0% 0,0 0,0 0}50%{background-position:100% 0,0 0,0 0}}
 @media (prefers-reduced-motion:reduce){.tabbar .autotg,.tabbar .autotg::before,.tabbar .autotg .ai,.tabbar .autotg .ai::after{animation:none}}
-.ui3.autoon .tools3{display:none}
+.ui3.autoon .tools3{visibility:hidden;pointer-events:none}      /* владелец 08.12: место кнопок остаётся, экран не прыгает при «Сделай красиво» */
 .ui3 .strip3{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
 .ui3 .strip3 .sc{min-width:0;padding-right:8px}.ui3 .strip3 .sc>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ui3 .strip3 .sc small{overflow:hidden;text-overflow:ellipsis}
@@ -1915,11 +1893,6 @@ li::before{content:'';display:inline-block;width:14px;height:14px;border-radius:
       <div class="tag" id="tag">Пример</div>
       <div class="cardbox" id="cardbox"><div class="cardzoom" id="cardzoom"></div></div>
       <div class="capbox" id="capbox"><div class="capin" id="capin"></div></div>
-      <div class="lookdemo" id="lookDemo" aria-hidden="true"><div class="ld-vig"></div>
-        <div class="ld-ph p1"><div class="ld-lk"><span class="ld-hand">первые</span><span class="ld-big ld-cream">три секунды</span><span class="ld-tag">решают всё</span></div><div class="ld-sub">первые три секунды <b>решают</b> всё</div></div>
-        <div class="ld-ph p2"><div class="ld-lk"><div class="ld-row"><span class="ld-thin ld-cream">зритель</span><span class="ld-hand">уже</span></div><span class="ld-big ld-crim">листает</span></div><div class="ld-sub">иначе зритель уже <b>листает</b></div></div>
-        <div class="ld-ph p3"><div class="ld-lk"><span class="ld-hand">а ваш ролик</span><span class="ld-big ld-gold">досмотрят</span></div><div class="ld-sub">а ваш ролик <b>досмотрят</b></div></div>
-      </div>
       <div class="safe" id="safe"></div>
     </div><button class="plus glass" id="plusBtn"><i>+</i>Добавить ролик</button><button class="play3" id="play3" aria-label="Пауза"></button></div>
     <button class="side r" id="fmtSide"><i class="svgi" id="fmtSideI"></i><span>Формат<small id="fmtSideV"></small></span></button></div>
@@ -2355,7 +2328,7 @@ function freshCap(){ const nb=capbox.cloneNode(true), ni=nb.querySelector('#capi
 function fitStage(){ if(UI3) return fitStage3(); const h=Math.max(170, Math.min(window.innerHeight*(UI2&&!P.auto?0.29:0.36), 380)), w=h*9/16; wrap.style.width=w+'px'; wrap.style.height=h+'px'; stage.style.transform=`scale(${w/1080})`; }
 /* версия 3: превью занимает всё место между верхом и полоской состава; при открытой шторке — место над ней */
 function fitStage3(){ const H=window.innerHeight, top=wrap.getBoundingClientRect().top+window.scrollY, sh=document.body.classList.contains('sh3');
-  const tb=(UI3&&P.auto)?$('#tabbar'):$('#tools3'), st=$('#strip3'), toolsTop = tb.children.length ? tb.getBoundingClientRect().top-(P.auto?8:0) : H-180;
+  const tb=$('#tools3'), st=$('#strip3'), toolsTop = tb.children.length ? tb.getBoundingClientRect().top : H-180;      /* владелец 08.12: размер примера один и тот же, экран не прыгает при «Сделай красиво» */
   const bottom = sh ? H*0.44-10 : toolsTop-Math.max(st.offsetHeight,64)-10;
   const set=h=>{ h=Math.max(150, Math.min(h, H*0.64, 640)); const w=h*9/16; wrap.style.width=w+'px'; wrap.style.height=h+'px'; stage.style.transform=`scale(${w/1080})`; return h; };
   let h=set(bottom-top);
