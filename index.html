@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='8792032e17';
+(function(){ var B='124528f488';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2708,6 +2708,7 @@ function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
   if(go && noMont()){ lockMsg(); return; }      /* монтажей нет: «приобретите подписку» (владелец 2026-11-28) */
   if(go && Date.now()-goArmed>4000){ goArmed=Date.now(); btn.textContent='Нажмите ещё раз: спишется 1 монтаж'; setTimeout(()=>{ if(Date.now()-goArmed>=3900) btn.textContent='Смонтировать'; },4000); return; }
   if(!tg){ btn.textContent='Открыто не в Telegram'; return; }
+  if(go && P.auto && P.fmt!=='head'){ P.fmt='head'; fmtTouched=true; }      /* «Сделай красиво»: «Чистая речь» сама (владелец 08.12) */
   if(go && !P.fmt){ toast('Сначала выберите формат: вырезать паузы или оставить ролик как снят.'); return; }
   if(API){ /* приложение говорит с ботом напрямую (туннель): без перехода в чат */
     if(go && !(AS&&AS.main)){ toast('Сначала добавьте видео в «Части ролика».'); openSheet('parts'); btn.textContent='Смонтировать'; return; }
@@ -3409,7 +3410,7 @@ function go(id){ curView=id; $$('.view').forEach(v=>v.classList.toggle('on',v.da
 function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg'+(P.auto?' on':'')+(curView==='edit'?'':' off');
   a.setAttribute('aria-checked',!!P.auto); a.setAttribute('aria-label','Сделай красиво: '+(P.auto?'включено':'выключено'));
   document.body.classList.toggle('autoon', !!P.auto); }
-function toggleAuto(){ P.auto=!P.auto; if(P.auto && !P.fmt){ P.fmt='head'; fmtTouched=true; } if(P.auto) P.memes='off';      /* в «Сделай красиво» мемов нет (владелец 05.12) */
+function toggleAuto(){ P.auto=!P.auto; if(P.auto){ P.fmt='head'; fmtTouched=true; }      /* «Чистая речь» ставится сама (владелец 08.12) */ if(P.auto) P.memes='off';      /* в «Сделай красиво» мемов нет (владелец 05.12) */
        /* автомонтаж: паузы вырежу сам */
   if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.'); }
 function nav(){ const tb=$('#tabbar'); tb.innerHTML=''; NAV.forEach(([id,ic,nm])=>{ const b=document.createElement('button'); b.className=id===curView?'on':'';
