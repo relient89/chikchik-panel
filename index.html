@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='8b81ce73ac';
+(function(){ var B='0a8aff84f9';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -689,6 +689,7 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
     conic-gradient(from var(--atga),#fff,var(--acc),#fff,var(--acc),#fff) border-box;
   background-size:220% 100%,100% 100%,100% 100%;animation:atgSpin 2.2s linear infinite,atgGlow2 1.5s ease-in-out infinite,atgFill 2.6s ease-in-out infinite}
 .tabbar .autotg.on .ai{color:#111318;filter:drop-shadow(0 0 4px #fff)}
+.tabbar .autotg.on .msw{box-shadow:0 0 0 1.5px rgba(17,19,24,.8)}      /* владелец 08.12: бегунок на зелёном не виден, нужна обводка */
 .tabbar .autotg{padding:5px 1px}.tabbar .autotg .ai{margin-right:22px}
 .tabbar .autotg::before{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 47%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.55) 53%,transparent 70%);
   background-size:260% 100%;animation-duration:1.6s}
