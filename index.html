@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='4505201a2e';
+(function(){ var B='a85ab73dfb';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2748,11 +2748,11 @@ let goArmed=0, fmtAsked=false;
    Прошлый ответ отмечен галочкой, шаг назад есть, «Отмена» на любом шаге ничего не запускает. */
 /* Ответы «Сделай красиво» лежат отдельно от скорости, музыки и ретуши ручного режима (владелец 10.12: режимы разные,
    у каждого свои настройки). Прошлые ответы приходят от бота в адресе (q=скорость.музыка.ретушь). */
-const ASK=(()=>{ const a={speed:100,music:'off',retouch:'off'}; try{ const q=(Q.get('q')||'').split('.'); if([100,110,125,150].includes(+q[0])) a.speed=+q[0]; if(q[1]==='1') a.music='auto'; if(q[2]==='1') a.retouch='subtle'; }catch(e){} return a; })();
+const ASK=(()=>{ const a={fmt:'head',speed:100,music:'off',retouch:'off'}; try{ const q=(Q.get('q')||'').split('.'); if([100,110,125,150].includes(+q[0])) a.speed=+q[0]; if(q[1]==='1') a.music='auto'; if(q[2]==='1') a.retouch='subtle'; if(['head','raw','es90'].includes(q[3])) a.fmt=q[3]; }catch(e){} return a; })();
 let askDone=false;
 const ASK_SP=[[100,'Обычная','×1, как записано'],[110,'Чуть быстрее','×1.1, почти незаметно'],[125,'Бодрее','×1.25, живой темп'],[150,'Быстро','×1.5, речь заметно быстрее']];
 function askSteps(){ const s=[
-  {t:'Что сделать с речью?', items:FMT.map(f=>[f[1],f[2]]), rec:FMT.findIndex(f=>f[0]==='head'), cur:()=>FMT.findIndex(f=>f[0]===fmtOf()), set:i=>setFmt(i)},
+  {t:'Что сделать с речью?', items:FMT.map(f=>[f[1],f[2]]), rec:FMT.findIndex(f=>f[0]==='head'), cur:()=>FMT.findIndex(f=>f[0]===ASK.fmt), set:i=>{ ASK.fmt=FMT[i][0]; }},
   {t:'С какой скоростью сделать ролик?', items:ASK_SP.map(x=>[x[1],x[2]]), rec:-1, cur:()=>Math.max(0,ASK_SP.findIndex(x=>x[0]===ASK.speed)), set:i=>{ ASK.speed=ASK_SP[i][0]; }}];
   if(RETOUCH) s.push({t:'Сделать ретушь лица?', items:[['Без ретуши','ролик будет готов быстрее'],['Лёгкая ретушь','кожа ровнее. Монтаж дольше: около +4 минут на минуту ролика. Для роликов до 3 минут']], rec:-1,
     cur:()=>ASK.retouch!=='off'?1:0, set:i=>{ ASK.retouch=i?'subtle':'off'; }});
@@ -2780,8 +2780,7 @@ function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
     askFmt(btn, action); return; }
   if(go && Date.now()-goArmed>4000){ goArmed=Date.now(); btn.textContent='Нажмите ещё раз: спишется 1 монтаж'; setTimeout(()=>{ if(Date.now()-goArmed>=3900) btn.textContent='Смонтировать'; },4000); return; }
   if(!tg){ btn.textContent='Открыто не в Telegram'; return; }
-  if(go && P.auto && !P.fmt){ P.fmt='head'; fmtTouched=true; }      /* «Сделай красиво»: формат выбран в окне перед монтажом; запасной вариант «Чистая речь» */
-  if(go && !P.fmt){ toast('Сначала выберите формат: вырезать паузы или оставить ролик как снят.'); return; }
+  if(go && !P.auto && !P.fmt){      /* в «Сделай красиво» формат свой, из окна перед монтажом (ASK.fmt): ручной формат не нужен и не меняется */ toast('Сначала выберите формат: вырезать паузы или оставить ролик как снят.'); return; }
   if(API){ /* приложение говорит с ботом напрямую (туннель): без перехода в чат */
     if(go && !(AS&&AS.main)){ toast('Сначала добавьте видео в «Части ролика».'); openSheet('parts'); btn.textContent='Смонтировать'; return; }
     if(upBusy){ toast('Дождитесь окончания загрузки файлов.'); return; }
@@ -3482,7 +3481,7 @@ function go(id){ curView=id; $$('.view').forEach(v=>v.classList.toggle('on',v.da
 function paintAutoTg(){ const a=$('#autoTg'); if(!a) return; a.className='autotg'+(P.auto?' on':'')+(curView==='edit'?'':' off');
   a.setAttribute('aria-checked',!!P.auto); a.setAttribute('aria-label','Сделай красиво: '+(P.auto?'включено':'выключено'));
   document.body.classList.toggle('autoon', !!P.auto); }
-function toggleAuto(){ P.auto=!P.auto; if(P.auto){ P.fmt='head'; fmtTouched=true; }      /* «Чистая речь» ставится сама (владелец 08.12) */ if(P.auto){ P.memes='off'; P.music='off'; }      /* в «Сделай красиво» мемов нет (владелец 05.12) и музыка сама не ставится (08.12), включается переключателем */
+function toggleAuto(){ P.auto=!P.auto;      /* владелец 10.12: режимы раздельные. Включение «Сделай красиво» не меняет формат, мемы и музыку ручного режима: правила режима бот применяет сам (store.auto_rules) */
        /* автомонтаж: паузы вырежу сам */
   if(sheet) closeSheet(); render(); paintAutoTg(); toast(P.auto?'Сделай красиво включено: оформление подберу сам.':'Сделай красиво выключено: настройки снова в панели.', 3000); }      /* владелец 08.12: 3 секунды */
 function nav(){ const tb=$('#tabbar'); tb.innerHTML=''; NAV.forEach(([id,ic,nm])=>{ const b=document.createElement('button'); b.className=id===curView?'on':'';
