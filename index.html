@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='9726191c20';
+(function(){ var B='d7b34f5807';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2644,7 +2644,7 @@ const OPTS=[
    что вырезать, решает только формат, иначе люди путаются (бегунок работал в одном формате из трёх) */
 const FMT=[['raw','Как снято','Ничего не вырезаю, только оформляю'],
   ['head','Чистая речь','Вырезаю паузы и тянущиеся «э-э», «м-м». Все слова остаются'],
-  ['es90','Только суть','Вырезаю паузы, «э-э», «м-м», слова-паразиты, повторы и лишние фразы. Остаётся суть']];
+  ['es90','Только суть','Вырезаю паузы, «э-э», «м-м», слова-паразиты и повторы. Мысли остаются. Запись длиннее 3 минут сокращаю до сути']];
 const setFmt=i=>{ P.fmt=FMT[i][0]; fmtTouched=true; P.pauses=true; P.fillers=true; P.filler_words=false; };
 const fmtOf=()=>(P.fmt==='es60'||P.fmt==='es180')?'es90':P.fmt;      // длину больше не выбирают (04.12): старый выбор читается как «Только суть»
 function popup(anchor, title, items, cur, on){ const p=$('#pop'); p.innerHTML=`<h4>${title}</h4>`; items.forEach((it,i)=>{ const b=document.createElement('button'); b.className=i===cur?'on':'';
