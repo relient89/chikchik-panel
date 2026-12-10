@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='a85ab73dfb';
+(function(){ var B='e071773841';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2748,9 +2748,9 @@ let goArmed=0, fmtAsked=false;
    Прошлый ответ отмечен галочкой, шаг назад есть, «Отмена» на любом шаге ничего не запускает. */
 /* Ответы «Сделай красиво» лежат отдельно от скорости, музыки и ретуши ручного режима (владелец 10.12: режимы разные,
    у каждого свои настройки). Прошлые ответы приходят от бота в адресе (q=скорость.музыка.ретушь). */
-const ASK=(()=>{ const a={fmt:'head',speed:100,music:'off',retouch:'off'}; try{ const q=(Q.get('q')||'').split('.'); if([100,110,125,150].includes(+q[0])) a.speed=+q[0]; if(q[1]==='1') a.music='auto'; if(q[2]==='1') a.retouch='subtle'; if(['head','raw','es90'].includes(q[3])) a.fmt=q[3]; }catch(e){} return a; })();
+const ASK=(()=>{ const a={fmt:'head',speed:100,music:'off',retouch:'off'}; try{ const q=(Q.get('q')||'').split('.'); if([100,110,120,125].includes(+q[0])) a.speed=+q[0]; if(q[1]==='1') a.music='auto'; if(q[2]==='1') a.retouch='subtle'; if(['head','raw','es90'].includes(q[3])) a.fmt=q[3]; }catch(e){} return a; })();
 let askDone=false;
-const ASK_SP=[[100,'Обычная','×1, как записано'],[110,'Чуть быстрее','×1.1, почти незаметно'],[125,'Бодрее','×1.25, живой темп'],[150,'Быстро','×1.5, речь заметно быстрее']];
+const ASK_SP=[[100,'Обычная','×1, как записано'],[110,'Чуть быстрее','×1.1, почти незаметно'],[120,'Быстрее','×1.2, живой темп'],[125,'Ещё быстрее','×1.25, бодро, речь разборчива']];      /* владелец 10.12: варианты 1, 1.1, 1.2, 1.25 */
 function askSteps(){ const s=[
   {t:'Что сделать с речью?', items:FMT.map(f=>[f[1],f[2]]), rec:FMT.findIndex(f=>f[0]==='head'), cur:()=>FMT.findIndex(f=>f[0]===ASK.fmt), set:i=>{ ASK.fmt=FMT[i][0]; }},
   {t:'С какой скоростью сделать ролик?', items:ASK_SP.map(x=>[x[1],x[2]]), rec:-1, cur:()=>Math.max(0,ASK_SP.findIndex(x=>x[0]===ASK.speed)), set:i=>{ ASK.speed=ASK_SP[i][0]; }}];
