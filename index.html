@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='e071773841';
+(function(){ var B='9726191c20';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2950,7 +2950,7 @@ loadState(); tplLoad();
 let EDJ=null, ED={words:{},cards:{},drop:{},hook:null};
 /* Правка ролика в готовом образе (владелец 04.12: «надо с редактированием, чтобы был список вот этого всего»).
    Список всего, что есть в ролике: связки слов (текст, цвет, убрать), предметы, рубрика, сцена, концовка, слова субтитров, музыка. */
-function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:{},rubric:null,scene:null,outro:null,music:null,pal:null};
+function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:{},rest:{},rubric:null,scene:null,outro:null,music:null,pal:null};
   const eb=ov.querySelector('.eb'), tm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   const CN=Object.fromEntries(d.colors), PL=d.palettes||[], CH={cream:'#f0e8d8',gold:'#f3da76',crim:(PL.find(p=>p[0]===d.palette)||[])[3]||'#d4244f'}, CO=d.colors.map(c=>c[0]);
   const cbtn=c=>`<i style="background:${CH[c]||'#fff'}"></i>${esc(CN[c]||c)}`;
@@ -2971,20 +2971,22 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
   if(d.scene) h+=sec('scene','Сцена со списком, '+tm(d.scene.t),`<div class="ecd"><input class="fld" id="lksct" maxlength="30" value="${esc(d.scene.title)}" aria-label="Заголовок сцены"></div>`
       +d.scene.items.map((x,n)=>`<div class="ecd"><input class="fld lksci" data-n="${n}" maxlength="34" value="${esc(x)}" aria-label="Строка списка ${n+1}"></div>`).join(''));
   if(d.outro) h+=sec('outro','Вопрос в конце',`<div class="ecd"><input class="fld" id="lkout" maxlength="60" value="${esc(d.outro.question)}" aria-label="Вопрос в конце"></div>`);
-  h+='<div class="eh2">Слова в субтитрах</div><div class="hint">Нажмите на слово, чтобы исправить. Исправится и в субтитрах, и в связке.</div>';
-  d.lines.forEach(l=>{ h+=`<div class="eln"><small>${tm(l.t)}</small><div class="ewd">`+l.words.map(w=>`<span class="w" data-i="${w.i}">${esc(w.w)}</span>`).join('')+'</div></div>'; });
+  h+='<div class="eh2">Слова в субтитрах</div><div class="hint">Нажмите на слово, чтобы исправить. Исправится и в субтитрах, и в связке.'+(d.can_restore?' Пунктиром показано вырезанное: нажмите, и оно вернётся в ролик.':'')+'</div>';
+  /* вырезанное чисткой (слова и паузы) возвращается нажатием, как в обычном редакторе (владелец 10.12) */
+  d.lines.forEach(l=>{ h+=`<div class="eln"><small>${tm(l.t)}</small><div class="ewd">`+l.words.map(w=>w.r?`<span class="w gone" data-r="${w.r}" role="button" aria-pressed="false">${esc(w.w)}</span>`:`<span class="w" data-i="${w.i}">${esc(w.w)}</span>`).join('')+'</div></div>'; });
   if(PL.length) h+=`<div class="eh2">Цвета ролика</div><div class="ecd" id="lkpal" style="gap:8px;flex-wrap:wrap">${PL.map(p=>`<button class="lksw${p[0]===d.palette?' on':''}" data-p="${p[0]}" aria-pressed="${p[0]===d.palette}"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:${p[2]};box-shadow:0 0 0 1px rgba(0,0,0,.35)"></i>${esc(p[1])}</button>`).join('')}</div>`;
   h+=`<div class="eh2">Музыка</div><div class="ecd"><span style="flex:1">Фоновая музыка</span><button class="lksw${d.music?' on':''}" id="lkmus" aria-pressed="${!!d.music}">${d.music?'Включена':'Выключена'}</button></div>`;
   eb.innerHTML=h;
   let ef=ov.querySelector('.ef'); if(!ef){ ef=document.createElement('div'); ef.className='ef'; ov.appendChild(ef); }
   ef.innerHTML=`<button id="lkgo">Пересобрать</button><small>Осталось правок: ${d.left}</small>`;
-  const W={}; d.lines.forEach(l=>l.words.forEach(w=>{ W[w.i]=w.w; }));
+  const W={}; d.lines.forEach(l=>l.words.forEach(w=>{ if(!w.r) W[w.i]=w.w; }));
   const P={}; d.beats.forEach(b=>b.parts.forEach((p,pi)=>{ P[b.k+':'+pi]=p; }));
   const edits=()=>{ const o={}; if(Object.keys(E.words).length) o.words=E.words; if(Object.keys(E.parts).length) o.parts=E.parts; if(Object.keys(E.colors).length) o.colors=E.colors;
     const mv={}; Object.keys(E.mv).forEach(k=>{ const m=E.mv[k]; const o1=m.reset?{reset:true}:(m.z||m.px||m.dx)?{dy:0,z:m.z||0,px:Math.round(m.px||0),dx:Math.round(m.dx||0)}:null; if(!o1) return;
       if(k==='h') (o.place=o.place||{}).hook=o1; else if(k[0]==='c'){ const pl=o.place=o.place||{}; (pl.cards=pl.cards||{})[k.slice(1)]=o1; } else mv[k]=o1; }); if(Object.keys(mv).length) o.move=mv;
     const db=Object.keys(E.db).filter(k=>E.db[k]).map(Number), dob=Object.keys(E.dobj).filter(k=>E.dobj[k]).map(Number); if(db.length) o.drop_beats=db; if(dob.length) o.drop_objects=dob;
-    ['rubric','scene','outro'].forEach(k=>{ if(E[k]) o[k]=E[k]; }); if(E.music) o.music=E.music; if(E.pal) o.palette=E.pal; return o; };
+    ['rubric','scene','outro'].forEach(k=>{ if(E[k]) o[k]=E[k]; }); if(E.music) o.music=E.music; if(E.pal) o.palette=E.pal;
+    const rw=Object.keys(E.rest).filter(r=>r[0]==='g').map(r=>+r.slice(1)), rp=Object.keys(E.rest).filter(r=>r[0]==='p').map(r=>+r.slice(1)); if(rw.length) o.restore_words=rw; if(rp.length) o.restore_pauses=rp; return o; };
   const upd=()=>{ const n=Object.keys(edits()).length, b=$('#lkgo'); b.classList.toggle('idle',!n); b.textContent=n?'Пересобрать':'Пересобрать (правок пока нет)'; };
   eb.querySelectorAll('.lkb[data-k]').forEach(r=>{ const k=r.dataset.k, dbt=r.querySelector('.lkd'), ob=r.querySelector('.lko');
     dbt.onclick=()=>{ E.db[k]=!E.db[k]; r.classList.toggle('off',E.db[k]); dbt.textContent=E.db[k]?'Вернуть':'Убрать'; dbt.setAttribute('aria-pressed',!!E.db[k]); upd(); };
@@ -3042,6 +3044,7 @@ function lookEdit(d, ov){ const E={words:{},parts:{},colors:{},db:{},dobj:{},mv:
     el.innerHTML=''; const inp=document.createElement('input'); inp.value=cur; inp.maxLength=40; inp.setAttribute('aria-label','Исправить слово'); el.appendChild(inp); inp.focus();
     const done=()=>{ const v=inp.value.trim(); if(v&&v!==W[i]) E.words[i]=v; else delete E.words[i]; el.textContent=E.words[i]!==undefined?E.words[i]:W[i]; el.classList.toggle('chg',E.words[i]!==undefined); upd(); };
     inp.onblur=done; inp.onkeydown=e=>{ if(e.key==='Enter') inp.blur(); }; }; });
+  eb.querySelectorAll('.w.gone').forEach(el=>{ el.onclick=()=>{ const r=el.dataset.r; if(E.rest[r]) delete E.rest[r]; else E.rest[r]=1; el.classList.toggle('on',!!E.rest[r]); el.setAttribute('aria-pressed',!!E.rest[r]); upd(); }; });
   eb.querySelectorAll('#lkpal button').forEach(b=>{ b.onclick=()=>{ eb.querySelectorAll('#lkpal button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); }); E.pal=b.dataset.p===d.palette?null:b.dataset.p; upd(); }; });
   $('#lkmus').onclick=()=>{ const b=$('#lkmus'), on=!b.classList.contains('on'); b.classList.toggle('on',on); b.textContent=on?'Включена':'Выключена'; b.setAttribute('aria-pressed',on); E.music=on===!!d.music?null:(on?'on':'off'); upd(); };
   $('#lkgo').onclick=async()=>{ const b=$('#lkgo'), o=edits(); if(!Object.keys(o).length){ toast('Сначала поправьте текст или уберите лишнее, потом «Пересобрать»'); return; }
