@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='f5a3f4e662';
+(function(){ var B='4505201a2e';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2746,14 +2746,18 @@ function prefsCode(forBot){ let out=D.codecSign; for(const [k,vals] of D.codec){
 let goArmed=0, fmtAsked=false;
 /* Владелец 10.12: перед монтажом вопросы по шагам: речь, скорость, ретушь, музыка. Ответ на последний шаг запускает монтаж.
    Прошлый ответ отмечен галочкой, шаг назад есть, «Отмена» на любом шаге ничего не запускает. */
+/* Ответы «Сделай красиво» лежат отдельно от скорости, музыки и ретуши ручного режима (владелец 10.12: режимы разные,
+   у каждого свои настройки). Прошлые ответы приходят от бота в адресе (q=скорость.музыка.ретушь). */
+const ASK=(()=>{ const a={speed:100,music:'off',retouch:'off'}; try{ const q=(Q.get('q')||'').split('.'); if([100,110,125,150].includes(+q[0])) a.speed=+q[0]; if(q[1]==='1') a.music='auto'; if(q[2]==='1') a.retouch='subtle'; }catch(e){} return a; })();
+let askDone=false;
 const ASK_SP=[[100,'Обычная','×1, как записано'],[110,'Чуть быстрее','×1.1, почти незаметно'],[125,'Бодрее','×1.25, живой темп'],[150,'Быстро','×1.5, речь заметно быстрее']];
 function askSteps(){ const s=[
   {t:'Что сделать с речью?', items:FMT.map(f=>[f[1],f[2]]), rec:FMT.findIndex(f=>f[0]==='head'), cur:()=>FMT.findIndex(f=>f[0]===fmtOf()), set:i=>setFmt(i)},
-  {t:'С какой скоростью сделать ролик?', items:ASK_SP.map(x=>[x[1],x[2]]), rec:-1, cur:()=>Math.max(0,ASK_SP.findIndex(x=>x[0]===(+P.speed||100))), set:i=>{ P.speed=ASK_SP[i][0]; }}];
+  {t:'С какой скоростью сделать ролик?', items:ASK_SP.map(x=>[x[1],x[2]]), rec:-1, cur:()=>Math.max(0,ASK_SP.findIndex(x=>x[0]===ASK.speed)), set:i=>{ ASK.speed=ASK_SP[i][0]; }}];
   if(RETOUCH) s.push({t:'Сделать ретушь лица?', items:[['Без ретуши','ролик будет готов быстрее'],['Лёгкая ретушь','кожа ровнее. Монтаж дольше: около +4 минут на минуту ролика. Для роликов до 3 минут']], rec:-1,
-    cur:()=>(P.retouch&&P.retouch!=='off')?1:0, set:i=>{ retTouched=true; if(!i) P.retouch='off'; else if(!P.retouch||P.retouch==='off') P.retouch='subtle'; }});
+    cur:()=>ASK.retouch!=='off'?1:0, set:i=>{ ASK.retouch=i?'subtle':'off'; }});
   s.push({t:'Добавить фоновую музыку?', items:[['Без музыки','только голос и звуки оформления'],['С музыкой','подберу под темп речи, тихо под голосом']], rec:-1,
-    cur:()=>(P.music&&P.music!=='off')?1:0, set:i=>{ if(!i) P.music='off'; else if(!P.music||P.music==='off') P.music='auto'; }});
+    cur:()=>ASK.music!=='off'?1:0, set:i=>{ ASK.music=i?'auto':'off'; }});
   return s; }
 function askFmt(btn, action){ const S=askSteps(), o=$('#faskO'); let n=0;
   const close=()=>$('#fask').classList.remove('on');
@@ -2761,13 +2765,13 @@ function askFmt(btn, action){ const S=askSteps(), o=$('#faskO'); let n=0;
     $('#faskP').textContent=`Шаг ${n+1} из ${S.length}. `+(last?'Выберите, и монтаж начнётся. Спишется 1 монтаж.':'Монтаж начнётся после последнего шага.');
     st.items.forEach((it,i)=>{ const b=document.createElement('button'); b.className='opt'+(i===st.rec?' rec':'')+(i===cur?' cur':''); b.innerHTML=`<b>${it[0]}</b><small>${it[1]}</small>`;
       b.onclick=()=>{ st.set(i); if(!last){ n++; show(); return; }
-        close(); fmtAsked=true; goArmed=Date.now(); try{ sendPrefs(true, btn, action); } finally { fmtAsked=false; } }; o.appendChild(b); });
+        close(); askDone=true; fmtAsked=true; goArmed=Date.now(); try{ sendPrefs(true, btn, action); } finally { fmtAsked=false; } }; o.appendChild(b); });
     $('#faskBack').hidden=!n; };
   $('#faskBack').onclick=()=>{ if(n){ n--; show(); } };
   $('#faskNo').onclick=()=>{ close(); btn.textContent='Смонтировать'; }; show(); $('#fask').classList.add('on'); }
 $('#fontBtn').onclick=()=>{ P.use_font=!P.use_font; renderSheet(); };
 function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
-  const wish=((hookOwn&&P.hook&&ht?'Заголовок: '+ht+'\n':'')+($('#wish').value||'')).trim(); const data=JSON.stringify({v:2,prefs:P,go:!!go,wishes:wish,action:action||''});
+  const wish=((hookOwn&&P.hook&&ht?'Заголовок: '+ht+'\n':'')+($('#wish').value||'')).trim(); const data=JSON.stringify({v:2,prefs:P,go:!!go,wishes:wish,action:action||'',...(askDone?{ask:ASK}:{})});
   if(go && !API && Q.get('d')==='0'){ toast('Сначала пришлите видео в чат с ботом. Когда оно загрузится, нажмите на карточке «Настроить и смонтировать».'); return; }
   if(go && noMont()){ lockMsg(); return; }      /* монтажей нет: «приобретите подписку» (владелец 2026-11-28) */
   if(go && P.auto && !fmtAsked){      /* «Сделай красиво»: сначала человек выбирает, что сделать с речью (владелец 08.12) */
@@ -2782,7 +2786,7 @@ function sendPrefs(go, btn, action){ const ht=($('#hookTxt').value||'').trim();
     if(go && !(AS&&AS.main)){ toast('Сначала добавьте видео в «Части ролика».'); openSheet('parts'); btn.textContent='Смонтировать'; return; }
     if(upBusy){ toast('Дождитесь окончания загрузки файлов.'); return; }
     const was=btn.textContent; btn.textContent=go?'Запускаю…':'Сохраняю…';
-    api('/api/go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),wishes:wish,j:JID(),save_only:!go,extra:(retTouched||atmoTouched||lookTouched)?{...(lookTouched?{ready_look:P.ready_look||''}:{}),...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{})}:undefined})})
+    api('/api/go',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:prefsCode(true),wishes:wish,j:JID(),save_only:!go,extra:(retTouched||atmoTouched||lookTouched||askDone)?{...(lookTouched?{ready_look:P.ready_look||''}:{}),...(retTouched?{retouch:P.retouch,retouch_male:!!P.retouch_male,beard:!!P.beard}:{}),...(atmoTouched?{atmo:P.atmo||''}:{}),...(askDone?{ask:ASK}:{})}:undefined})})
       .then(()=>{ btn.textContent=go?'Запущено ✓':'Сохранено ✓'; toast(go?'Монтаж начался. Готовый ролик придёт в чат файлом.':'Настройки сохранены.');
         if(cloud){ try{ cloud.setItem('prefs', prefsCode()); }catch(e){} } if(go) setTimeout(()=>{ try{ tg.close(); }catch(e){} },1800); else setTimeout(()=>{ btn.textContent=was; },2000); })
       .catch(e=>{ toast(e.message); btn.textContent=go?'Смонтировать':'Сохранить';
