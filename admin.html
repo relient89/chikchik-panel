@@ -154,7 +154,7 @@ async function aPrt(){ const d=await api('/api/admin/partners'), T=(v,l,acc)=>`<
   const row=u=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${esc(u.who)}</b><small>${+u.pct}% · привёл ${+u.invited}, с роликом ${+u.active}, оплат ${+u.paid_count}</small></span><span class="am"><b>${u.kind==='ambassador'?arub(u.rub):(+u.points).toLocaleString('ru-RU')}</b><small>${u.kind==='ambassador'?'к выплате':'баллов'}</small></span></button>`;
   const bl=d.people.filter(u=>u.kind==='ambassador'), pt=d.people.filter(u=>u.kind!=='ambassador');
   $('#apane').innerHTML=`<div class="agrp"><h4>Счета</h4><div class="agrid">${T(arub(d.rub),'к выплате блогерам',1)}${T(arub(d.paid),'уже выплачено')}${T((+d.points).toLocaleString('ru-RU'),'баллов у партнёров')}</div></div>
-    <div class="agrp"><h4>Блогеры · ${bl.length}</h4>${bl.map(row).join('')||'<div class="empty">Блогеров пока нет. Они подключаются сами в приложении</div>'}</div>
+    <div class="agrp"><h4>Блогеры · ${bl.length}</h4>${bl.map(row).join('')||'<div class="empty">Блогеров пока нет. Подключить: заявка → карточка → «Блогер»</div>'}</div>
     <div class="agrp"><h4>Партнёры · ${pt.length}</h4>${pt.map(row).join('')||'<div class="empty">Партнёров пока нет. Они подключаются сами в приложении</div>'}</div>
     <button class="pbtn ghost" id="aRef">Обновить</button>`; aWho(); $('#aRef').onclick=renderAdmin; }
 const PKIND={partner:'с оплаты друга',blogger:'с оплаты друга',payout:'выплата',exchange:'обмен на монтажи',buy:'подписка за баллы',admin:'вручную'};
