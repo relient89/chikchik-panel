@@ -94,7 +94,7 @@ async function api(path,opt={}){ const r=await fetch(API0+path,{...opt,headers:{
    сервер сам проверяет, что это администратор. Как у V CUT (сводка, поиск человека, начислить/подписка/партнёр/
    написать, рекламные ссылки) + обращения с ответом и лента событий. ===== */
 let ATAB='sum', AUSER=null, AQ='', AT_ST='open', AEV_KIND='', AOPEN=0, ATOP=0;
-const AT=[['sum','Сводка'],['top','Лидеры'],['tix','Обращения'],['ppl','Люди'],['ev','События'],['ads','Реклама'],['bc','Рассылка']];
+const AT=[['sum','Сводка'],['top','Лидеры'],['tix','Обращения'],['ppl','Люди'],['prt','Партнёры'],['ev','События'],['ads','Реклама'],['bc','Рассылка']];
 const apost=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const p2=n=>String(n).padStart(2,'0');
 const fdt=t=>{ if(!t) return '—'; const d=new Date(t*1000); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()); };
@@ -106,7 +106,7 @@ function aTabs(){ const tb=$('#atabs'); tb.innerHTML=AT.map(([k,n])=>`<button cl
 function renderAdmin(){ aTabs(); const p=$('#apane');
   if(!API0||!tg){ p.innerHTML='<div class="empty">Кабинет открывается из бота: команда /admin → «Открыть кабинет».</div>'; return; }
   p.innerHTML='<div class="empty">Загружаю…</div>'; window.scrollTo(0,0);
-  ({sum:aSum,top:aTop,tix:aTix,ppl:()=>AUSER?aUser(AUSER):aPpl(),ev:()=>aEv(),ads:()=>aAds(),bc:aBc})[ATAB]().catch(e=>{ p.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }); }
+  ({sum:aSum,top:aTop,tix:aTix,ppl:()=>AUSER?aUser(AUSER):aPpl(),prt:aPrt,ev:()=>aEv(),ads:()=>aAds(),bc:aBc})[ATAB]().catch(e=>{ p.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }); }
 function aWho(){ $$('#apane [data-u]').forEach(b=>b.onclick=()=>{ AUSER=+b.dataset.u; ATAB='ppl'; renderAdmin(); }); }
 async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_open; aTabs();
   const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
@@ -149,6 +149,15 @@ async function aTix(){ const d=await api('/api/admin/tickets'+(AT_ST==='open'?'?
     if(r) r.onclick=async()=>{ const txt=box.querySelector('textarea').value.trim(); if(!txt) return toast('Напишите ответ'); r.disabled=true;
       try{ await apost('/api/admin/tickets/'+id+'/reply',{text:txt}); toast('✓ Ответ отправлен в бот'); renderAdmin(); }catch(e){ toast(e.message); r.disabled=false; } };
     if(c) c.onclick=async()=>{ try{ await apost('/api/admin/tickets/'+id+'/close'); toast('✓ Отмечено решённым'); renderAdmin(); }catch(e){ toast(e.message); } }; }); }
+/* Партнёры и блогеры со счетами (владелец 16.12): сверху те, кому больше должны. Выплата и баллы — в карточке человека. */
+async function aPrt(){ const d=await api('/api/admin/partners'), T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
+  const row=u=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${esc(u.who)}</b><small>${+u.pct}% · привёл ${+u.invited}, с роликом ${+u.active}, оплат ${+u.paid_count}</small></span><span class="am"><b>${u.kind==='ambassador'?arub(u.rub):(+u.points).toLocaleString('ru-RU')}</b><small>${u.kind==='ambassador'?'к выплате':'баллов'}</small></span></button>`;
+  const bl=d.people.filter(u=>u.kind==='ambassador'), pt=d.people.filter(u=>u.kind!=='ambassador');
+  $('#apane').innerHTML=`<div class="agrp"><h4>Счета</h4><div class="agrid">${T(arub(d.rub),'к выплате блогерам',1)}${T(arub(d.paid),'уже выплачено')}${T((+d.points).toLocaleString('ru-RU'),'баллов у партнёров')}</div></div>
+    <div class="agrp"><h4>Блогеры · ${bl.length}</h4>${bl.map(row).join('')||'<div class="empty">Блогеров пока нет. Подключить: Люди → человек → «Блогер»</div>'}</div>
+    <div class="agrp"><h4>Партнёры · ${pt.length}</h4>${pt.map(row).join('')||'<div class="empty">Партнёров пока нет. Они подключаются сами в приложении</div>'}</div>
+    <button class="pbtn ghost" id="aRef">Обновить</button>`; aWho(); $('#aRef').onclick=renderAdmin; }
+const PKIND={partner:'с оплаты друга',blogger:'с оплаты друга',payout:'выплата',exchange:'обмен на монтажи',buy:'подписка за баллы',admin:'вручную'};
 async function aPpl(){ const d=await api('/api/admin/users?q='+encodeURIComponent(AQ));
   $('#apane').innerHTML=`<input class="asearch" id="aQ" type="search" placeholder="Ник, имя или номер Telegram" value="${esc(AQ)}" enterkeyhint="search">`
    +(d.users.map(u=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${esc(u.name||('id '+u.tg_id))}</b><small>${u.username?'@'+esc(u.username)+' · ':''}${+u.tg_id}${u.src?' · реклама':''}</small></span><span class="am"><b>${+u.done}</b><small>роликов</small></span><span class="am"><b>${u.rub?arub(u.rub):fday(u.t)}</b><small>${u.rub?'оплатил':'пришёл'}</small></span></button>`).join('')
@@ -157,22 +166,26 @@ async function aPpl(){ const d=await api('/api/admin/users?q='+encodeURIComponen
   const q=$('#aQ'); let tm; q.oninput=()=>{ clearTimeout(tm); tm=setTimeout(()=>{ AQ=q.value.trim(); aPpl().then(()=>{ const n=$('#aQ'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }); },450); };
   aWho(); }
 const AKIND={welcome:'приветствие',ref_friend:'подарок от друга',ref_active:'за друга с роликом',ref_invite:'за друга',ref_purchase:'с покупки друга',ladder_edits:'лестница друзей',
-  grant:'начислил админ',purchase:'покупка',spend:'монтаж',refund:'возврат за сбой',points:'обмен баллов',sub_purchase:'подписка',sub_gift:'подписка в подарок',ladder:'ступень лестницы'};
+  grant:'начислил админ',purchase:'покупка',spend:'монтаж',refund:'возврат за сбой',points:'обмен баллов',sub_purchase:'подписка',sub_gift:'подписка в подарок',sub_points:'подписка за баллы',ref_first_pay:'первая оплата друга',points_exchange:'обмен баллов',ladder:'ступень лестницы'};
 const AJOB={done:'готов',failed:'ошибка',queued:'в очереди',running:'монтируется',starting:'запуск',draft:'ждёт запуска'};
 async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner;
   $('#apane').innerHTML=`<button class="aback" id="aBack">‹ Все люди</button>
-  <div class="box glass" style="margin-top:4px"><h4>${esc(c.name||'Без имени')}${c.admin?'<span class="pbadge">админ</span>':''}${P_?`<span class="pbadge">${P_.kind==='ambassador'?'амбассадор':'партнёр'} ${+P_.pct}%</span>`:''}</h4>
+  <div class="box glass" style="margin-top:4px"><h4>${esc(c.name||'Без имени')}${c.admin?'<span class="pbadge">админ</span>':''}${P_?`<span class="pbadge">${P_.kind==='ambassador'?'блогер':'партнёр'} ${+P_.pct}%</span>`:''}</h4>
     <div class="note" style="margin:0">${c.username?'@'+esc(c.username)+' · ':''}id ${+c.tg_id} · с нами с ${fday(c.created)}${c.ref_by?' · пришёл от '+esc(c.ref_by.who):''}${c.source?' · реклама «'+esc(c.source)+'»':''}${c.seen?' · заходил '+fdt(c.seen):''}</div>
     <div class="pstat"><div><b>${+c.balance}</b><span>баланс</span></div><div><b>${+c.done}</b><span>роликов</span></div><div><b>${+c.invited}/${+c.active}</b><span>привёл / с роликом</span></div><div><b>${arub(c.rub)}</b><span>оплатил</span></div></div>
     ${c.sub?`<div class="note" style="margin:0">Подписка «${esc(c.sub.name)}»: осталось ${+c.sub.left} из ${+c.sub.per_month} в этом месяце, до ${fday(c.sub.until)}</div>`:''}
-    ${P_?`<div class="note" style="margin:4px 0 0">Баллов партнёра: ${+P_.points} · с оплат: ${+P_.paid_count}</div>`:''}
+    ${P_?`<div class="note" style="margin:4px 0 0">Оплат по ссылке: ${+P_.paid_count} · баллов: ${+P_.points} · к выплате: ${arub(P_.rub)} · выплачено: ${arub(P_.rub_paid)}</div>`:''}
     ${c.username?`<a class="pbtn ghost" style="text-align:center;text-decoration:none" href="https://t.me/${encodeURIComponent(c.username)}" target="_blank">Открыть чат в Telegram</a>`:''}</div>
   <div class="box glass"><h4>Начислить монтажи</h4><div class="arow">${[1,3,5,10].map(n=>`<button class="pill" data-g="${n}">+${n}</button>`).join('')}<input class="anum" id="aGn" type="number" inputmode="numeric" min="1" max="1000" placeholder="своё"><button class="pill" id="aG">+</button></div>
     <div class="note" style="margin:8px 0 0">Человеку придёт сообщение «Вам начислено…».</div></div>
   <div class="box glass"><h4>Подарить подписку</h4><div class="arow"><select class="asel" id="aTier"><option value="start">Старт · 20/мес</option><option value="pro">Про · 50/мес</option><option value="max">Макс · 100/мес</option></select>
     <select class="asel" id="aMon"><option value="1">1 мес</option><option value="3">3 мес</option><option value="12">12 мес</option></select><button class="pill" id="aSub">Подарить</button></div></div>
-  <div class="box glass"><h4>Партнёрство</h4><div class="arow"><button class="pill${P_&&P_.kind==='partner'?'':' ghost'}" data-p="partner">Партнёр ${+((D.tariffs||{}).partner_pct||15)}%</button><button class="pill${P_&&P_.kind==='ambassador'?'':' ghost'}" data-p="ambassador">Амбассадор ${+((D.tariffs||{}).amb_pct||25)}%</button>${P_?'<button class="pill ghost" data-p="off">Снять</button>':''}</div>
-    <div class="arow"><input class="anum" id="aPct" type="number" inputmode="numeric" min="1" max="90" placeholder="свой %"><span class="note" style="margin:0;flex:1">свой процент — впишите и нажмите «Партнёр» или «Амбассадор»</span></div></div>
+  <div class="box glass"><h4>Партнёрство</h4><div class="arow"><button class="pill${P_&&P_.kind==='partner'?'':' ghost'}" data-p="partner">Партнёр ${+((D.tariffs||{}).partner_pct||15)}%</button><button class="pill${P_&&P_.kind==='ambassador'?'':' ghost'}" data-p="ambassador">Блогер ${+((D.tariffs||{}).amb_pct||25)}%</button>${P_?'<button class="pill ghost" data-p="off">Снять</button>':''}</div>
+    <div class="arow"><input class="anum" id="aPct" type="number" inputmode="numeric" min="1" max="90" placeholder="свой %"><span class="note" style="margin:0;flex:1">свой процент — впишите и нажмите «Партнёр» или «Блогер»</span></div></div>
+  ${P_&&(P_.kind==='ambassador'||P_.rub)?`<div class="box glass"><h4>Выплата блогеру</h4><div class="note" style="margin:0 0 8px">К выплате: <b style="color:var(--txt)">${arub(P_.rub)}</b>. Сначала переведите деньги, потом отметьте здесь: сумма уйдёт со счёта, человеку придёт сообщение.</div>
+    <div class="arow"><input class="anum" id="aPay" type="number" inputmode="numeric" min="1" value="${+P_.rub||''}" placeholder="₽" style="width:110px"><button class="pill" id="aPayGo"${+P_.rub?'':' disabled'}>Отметить выплату</button></div></div>`:''}
+  ${P_&&(P_.kind!=='ambassador'||P_.points)?`<div class="box glass"><h4>Баллы партнёра: ${(+P_.points).toLocaleString('ru-RU')}</h4><div class="arow"><input class="anum" id="aPts" type="number" inputmode="numeric" min="1" placeholder="сколько" style="width:110px"><button class="pill" data-pt="1">Добавить</button><button class="pill ghost" data-pt="-1">Списать</button>${+P_.points?'<button class="pill ghost" data-pt="0">Обнулить</button>':''}</div></div>`:''}
+  ${P_&&(c.points_history||[]).length?`<div class="box glass"><h4>История счёта</h4>${c.points_history.map(h=>`<div class="aline"><span>${fdt(h.created)}</span><span>${PKIND[h.kind]||esc(h.kind)}</span><b class="${h.amount<0?'neg':'pos'}">${h.amount>0?'+':''}${(+h.amount).toLocaleString('ru-RU')} ${h.kind==='blogger'||h.kind==='payout'?'₽':'б.'}</b></div>`).join('')}</div>`:''}
   <div class="box glass"><h4>Написать в бот</h4><textarea class="ainp" id="aMsg" placeholder="Придёт от «команды ЧикЧик», с кнопкой «Ответить»"></textarea><button class="pbtn" id="aSend">Отправить</button></div>
   <div class="box glass"><h4>Ролики</h4>${c.jobs.map(j=>`<div class="aline"><span>${fdt(j.t)}</span><span class="badge ${esc(j.status)}">${AJOB[j.status]||esc(j.status)}</span>${j.error?`<small>${esc(j.error)}</small>`:''}</div>`).join('')||'<div class="note" style="margin:0">Пока нет</div>'}</div>
   ${c.tickets.length?`<div class="box glass"><h4>Обращения</h4>${c.tickets.map(t=>`<div class="aline"><span>${fdt(t.t)}</span><span>${t.status==='new'?'🔴 ждёт ответа':t.status==='answered'?'отвечено':'решено'}</span><small>${esc(t.text)}</small></div>`).join('')}</div>`:''}
@@ -183,12 +196,16 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
   $('#aG').onclick=()=>{ const n=+$('#aGn').value; if(!(n>=1&&n<=1000)) return toast('От 1 до 1000'); act('/grant',{n},'✓ +'+n+' на балансе'); };
   $('#aSub').onclick=async()=>{ const t=$('#aTier'), m=$('#aMon'); if(!await aConfirm('Подарить «'+t.selectedOptions[0].text+'» на '+m.value+' мес.?')) return; act('/sub',{tier:t.value,months:+m.value},'✓ Подписка подарена'); };
   $$('#apane [data-p]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.p, pct=+$('#aPct').value||null;
-    if(k==='off'){ if(!await aConfirm('Снять партнёрство?')) return; return act('/partner',{pct:0},'✓ Больше не партнёр'); }
+    if(k==='off'){ if(!await aConfirm('Снять партнёрство?'+(P_&&+P_.rub?' На счёте ещё '+arub(P_.rub)+' к выплате.':''))) return; return act('/partner',{pct:0},'✓ Больше не партнёр'); }
     act('/partner',{kind:k,pct},'✓ Готово, человеку пришло сообщение'); });
+  const rid=Date.now().toString(36), pg=$('#aPayGo');          /* одна отметка на открытие карточки: двойное нажатие не спишет дважды */
+  if(pg) pg.onclick=async()=>{ const n=Math.floor(+$('#aPay').value); if(!(n>0&&n<=+P_.rub)) return toast('От 1 до '+arub(P_.rub)); if(!await aConfirm('Деньги уже переведены? Отметить выплату '+arub(n)+'?')) return; act('/payout',{rub:n,ref:rid},'✓ Выплата отмечена'); };
+  $$('#apane [data-pt]').forEach(b=>b.onclick=async()=>{ const k=+b.dataset.pt, v=Math.floor(+$('#aPts').value), n=k?k*v:-P_.points; if(!n) return toast('Впишите, сколько баллов');
+    if(n<0&&-n>P_.points) return toast('На счёте только '+P_.points); if(n<0&&!await aConfirm('Списать '+(-n)+' баллов?')) return; act('/points',{n,ref:rid},'✓ Готово, человеку пришло сообщение'); });
   $('#aSend').onclick=async()=>{ const t=$('#aMsg').value.trim(); if(!t) return toast('Напишите сообщение');
     try{ await apost('/api/admin/user/'+tg+'/message',{text:t}); toast('✓ Отправлено'); $('#aMsg').value=''; }catch(e){ toast(e.message); } }; }
 const AEVK=[['','Все'],['new','Новые'],['done','Ролики'],['fail','Сбои'],['support','Обращения'],['pay','Оплаты'],['partner','Партнёры'],['ref','Друзья'],['prompter','Суфлёр'],['admin','Мои действия']];
-const AEVI={new:'👋',done:'🎬',fail:'⚠️',support:'💬',pay:'💰',partner:'🤝',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
+const AEVI={new:'👋',done:'🎬',fail:'⚠️',support:'💬',pay:'💰',partner:'🎬',partner_on:'🤝',partner_reply:'💬',payout:'💸',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
 async function aEv(more){ const d=await api('/api/admin/events?limit=50'+(AEV_KIND?'&kind='+AEV_KIND:'')+(more?'&before='+more:''));
   const list=d.events.map(e=>`<div class="aev"><span class="ei">${AEVI[e.kind]||'•'}</span><span><b>${esc(e.kind_name)}</b>${e.who?` · <button class="awho" data-u="${+e.tg_id}">${esc(e.who)}</button>`:''}<small>${esc(e.text)}</small></span><time>${fdt(e.t)}</time></div>`).join('');
   if(more) $('#aEvList').insertAdjacentHTML('beforeend',list);
