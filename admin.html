@@ -205,7 +205,7 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
   $('#aSend').onclick=async()=>{ const t=$('#aMsg').value.trim(); if(!t) return toast('Напишите сообщение');
     try{ await apost('/api/admin/user/'+tg+'/message',{text:t}); toast('✓ Отправлено'); $('#aMsg').value=''; }catch(e){ toast(e.message); } }; }
 const AEVK=[['','Все'],['new','Новые'],['done','Ролики'],['fail','Сбои'],['support','Обращения'],['pay','Оплаты'],['partner','Партнёры'],['ref','Друзья'],['prompter','Суфлёр'],['admin','Мои действия']];
-const AEVI={new:'👋',done:'🎬',fail:'⚠️',support:'💬',pay:'💰',partner:'🤝',blogger_on:'🎬',partner_on:'🤝',partner_reply:'💬',payout:'💸',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
+const AEVI={new:'👋',done:'🎬',fail:'⚠️',retry:'🔁',support:'💬',pay:'💰',partner:'🤝',blogger_on:'🎬',partner_on:'🤝',partner_reply:'💬',payout:'💸',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
 async function aEv(more){ const d=await api('/api/admin/events?limit=50'+(AEV_KIND?'&kind='+AEV_KIND:'')+(more?'&before='+more:''));
   const list=d.events.map(e=>`<div class="aev"><span class="ei">${AEVI[e.kind]||'•'}</span><span><b>${esc(e.kind_name)}</b>${e.who?` · <button class="awho" data-u="${+e.tg_id}">${esc(e.who)}</button>`:''}<small>${esc(e.text)}</small></span><time>${fdt(e.t)}</time></div>`).join('');
   if(more) $('#aEvList').insertAdjacentHTML('beforeend',list);
