@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='cc6fede6a9';
+(function(){ var B='43c4cbeb81';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -3569,6 +3569,8 @@ let t0=performance.now(); function draw(){ if(paused) return; const t=((performa
 $('#play3').onclick=()=>{ paused=!paused; if(paused) pauseT=performance.now(); else t0+=performance.now()-pauseT; drawPlay3(); }; drawPlay3();
 fitStage(); render();
 setInterval(draw, 40); draw();   /* таймер, а не кадры браузера: превью живёт и в фоновой вкладке */
+/* кнопки воронки (26.12): ссылка с &g=pay открывает сразу «Оплату» */
+if(NAV.some(x=>x[0]===Q.get('g')) && Q.get('g')!==curView) go(Q.get('g'));
 window.__state = () => ({prefs:P, view:curView, user:U, sheet, deep, tiles:$$('#styles .tile').length, cap:capin.innerText});
 window.__open = openSheet;
 </script>
