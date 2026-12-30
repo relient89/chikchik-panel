@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='df38bd117c';
+(function(){ var B='f47bef9f81';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -301,6 +301,8 @@ h3{margin:18px 4px 8px;font-size:12px;letter-spacing:.08em;text-transform:upperc
 .jrow .jtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .jrow .jtx b{font-size:16px}.jrow .jtx small{font-size:13px;color:var(--mut)}
 .jrow .jtx .jprog{display:block;margin:6px 0 2px}
+.jstop{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.jstop em{flex:1 0 100%;font-style:normal;font-size:14px;line-height:1.35}
+.jstop button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:14px;font-weight:600}.jstop button.dng{background:#ff4d67}
 .jrow .jb{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:transparent;color:var(--txt);font-size:20px;font-weight:700}
 #vpl{position:fixed;inset:0;z-index:90;background:#0b0c10;display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom))}
 #vpl.on{display:flex}
@@ -3336,7 +3338,10 @@ async function edOpen(jid){ EDJ=jid; const fresh=()=>({words:{},cards:{},drop:{}
   build(); }
 
 /* Вкладка «Ролики»: готовые ролики смотреть и скачивать прямо здесь (владелец 2026-11-16); в чате они тоже остаются */
-let JOBT=null;
+let JOBT=null, JSTOP='';     /* JSTOP — ролик, про который спрашиваем «Точно остановить?» (владелец 30.12.2026) */
+async function stopJob(id,b){ b.disabled=true; b.textContent='Останавливаю…';
+  try{ await api('/api/stop/'+id,{method:'POST'}); toast('✓ Монтаж остановлен и не списан'); }catch(e){ toast(e.message); }
+  JSTOP=''; loadState.me=0; loadState(); renderJobsApi(true); }
 async function renderJobsApi(quiet){ const box=$('#jobs'); if(!quiet) box.innerHTML='<div class="empty">Загружаю ролики…</div>'; clearTimeout(JOBT);
   let d; try{ d=await api('/api/jobs'); }catch(e){ box.innerHTML='<div class="empty">Не получилось загрузить ролики. Они есть в чате.</div>'; return; }
   if(!d.jobs.length){ box.innerHTML='<div class="empty">Готовых роликов пока нет. Смонтируйте первый — он появится здесь.</div>'; return; }
@@ -3352,11 +3357,13 @@ async function renderJobsApi(quiet){ const box=$('#jobs'); if(!quiet) box.innerH
     c.innerHTML=`<span class="jth">${j.thumb?`<img loading="lazy" alt="" src="${API+j.thumb}">`:j.url?`<video muted playsinline preload="none" src="${API+j.url}#t=0.5"></video>`:'<i class="jsp"></i>'}</span>`
       +`<span class="jtx"><b>${j.url?'Ролик':j.status==='running'?'Монтируется':'В очереди'}</b><small>${esc(tm)}${st?' · '+esc(st):''}</small>`
       +(j.status==='running'?`<span class="jprog"><i style="width:${sg?(sg.pct!=null?sg.pct:Math.round(100*(sg.n-0.5)/sg.of)):12}%"></i></span><span class="jstage">${esc(sg?sg.name+'…':'Готовлю ролик…')}</span>`:'')
-      +(j.status==='queued'||j.status==='starting'?'<span class="jstage">Начнётся сам</span>':'')+`</span>`
+      +(j.status==='queued'||j.status==='starting'?'<span class="jstage">Начнётся сам</span>':'')
+      +(j.stop?(JSTOP===j.id?'<span class="jstop"><em>Точно остановить монтаж? Ролик не смонтируется, монтаж не спишется.</em><button class="dng" data-s="y">Да, остановить</button><button data-s="n">Нет</button></span>':'<span class="jstop"><button data-s="ask">Остановить монтаж</button></span>'):'')+`</span>`
       +(j.url&&j.again?'<button class="jb" data-a="ag" aria-label="Смонтировать ещё раз">↻</button>':'')
       +(j.url&&j.edit?'<button class="jb" data-a="ed" aria-label="Править">✎</button>':'')+(j.url?'<button class="jb" data-a="dl" aria-label="Скачать">⤓</button>':'');
     const dl=()=>{ const u=API+j.url; try{ if(tg&&tg.downloadFile){ tg.downloadFile({url:u,file_name:`chikchik_${j.id}.mp4`}); return; } }catch(e){} window.open(u,'_blank'); };
     if(j.url){ c.onclick=e=>{ const a=e.target.closest('[data-a]'); if(a){ e.stopPropagation(); return a.dataset.a==='ed'?edOpen(j.id):a.dataset.a==='ag'?againJob(j.id):dl(); } jobView(j,dl); }; }
+    c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const s=b.dataset.s; if(s==='y') return stopJob(j.id,b); JSTOP=s==='ask'?j.id:''; renderJobsApi(true); });
     box.appendChild(c); }); }
 /* просмотр готового ролика во весь экран: видео и кнопки */
 function jobView(j,dl){ let ov=$('#vpl'); if(!ov){ ov=document.createElement('div'); ov.id='vpl'; document.body.appendChild(ov); }
