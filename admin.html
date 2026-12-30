@@ -152,11 +152,20 @@ async function aTix(){ const d=await api('/api/admin/tickets'+(AT_ST==='open'?'?
 /* Партнёры и блогеры со счетами (владелец 16.12): сверху те, кому больше должны. Выплата и баллы — в карточке человека. */
 async function aPrt(){ const d=await api('/api/admin/partners'), T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
   const row=u=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${esc(u.who)}</b><small>${+u.pct}% · привёл ${+u.invited}, с роликом ${+u.active}, оплат ${+u.paid_count}</small></span><span class="am"><b>${u.kind==='ambassador'?arub(u.rub):(+u.points).toLocaleString('ru-RU')}</b><small>${u.kind==='ambassador'?'к выплате':'баллов'}</small></span></button>`;
+  /* Заявки блогеров (владелец 30.12): кто просится, что прислал и чем уже помог; решение кнопкой, человеку уходит сообщение */
+  const asks=d.asks||[], ask=a=>`<div class="box glass" style="margin-top:8px"><h4>${esc(a.who)}${a.partner?'<span class="pbadge">партнёр</span>':''}</h4>
+    <div class="note" style="margin:0">Заявка от ${fday(a.t)} · привёл ${+a.invited}, с роликом ${+a.active}, оплатили ${+a.payers} · своих роликов ${+a.done}</div>
+    <div class="note" style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${a.links?'Соцсети: '+esc(a.links):'Ссылки на соцсети пока не пришли'}</div>
+    <div class="arow"><button class="pill" data-ay="${+a.tg_id}">Согласовать</button><button class="pill ghost" data-an="${+a.tg_id}">Отказать</button><button class="pill ghost" data-u="${+a.tg_id}">Карточка</button></div></div>`;
   const bl=d.people.filter(u=>u.kind==='ambassador'), pt=d.people.filter(u=>u.kind!=='ambassador');
   $('#apane').innerHTML=`<div class="agrp"><h4>Счета</h4><div class="agrid">${T(arub(d.rub),'к выплате блогерам',1)}${T(arub(d.paid),'уже выплачено')}${T((+d.points).toLocaleString('ru-RU'),'баллов у партнёров')}</div></div>
-    <div class="agrp"><h4>Блогеры · ${bl.length}</h4>${bl.map(row).join('')||'<div class="empty">Блогеров пока нет. Подключить: заявка → карточка → «Блогер»</div>'}</div>
+    <div class="agrp"><h4>Заявки блогеров · ${asks.length}</h4>${asks.map(ask).join('')||'<div class="empty">Новых заявок нет</div>'}</div>
+    <div class="agrp"><h4>Блогеры · ${bl.length}</h4>${bl.map(row).join('')||'<div class="empty">Блогеров пока нет. Нажмите «Согласовать» у заявки</div>'}</div>
     <div class="agrp"><h4>Партнёры · ${pt.length}</h4>${pt.map(row).join('')||'<div class="empty">Партнёров пока нет. Они подключаются сами в приложении</div>'}</div>
-    <button class="pbtn ghost" id="aRef">Обновить</button>`; aWho(); $('#aRef').onclick=renderAdmin; }
+    <button class="pbtn ghost" id="aRef">Обновить</button>`; aWho(); $('#aRef').onclick=renderAdmin;
+  const wh=tg_=>(asks.find(a=>+a.tg_id===+tg_)||{}).who||'', dec=(q,fn)=>async e=>{ const b=e.currentTarget; if(!await aConfirm(q)) return; b.disabled=true; try{ toast(await fn()); renderAdmin(); }catch(er){ b.disabled=false; toast(er.message); } };
+  $$('#apane [data-ay]').forEach(b=>b.onclick=dec('Сделать блогером: '+wh(b.dataset.ay)+'? 25% деньгами вместо партнёрки и 5 монтажей в месяц. Человеку придёт сообщение.',async()=>{ await apost('/api/admin/user/'+b.dataset.ay+'/partner',{kind:'ambassador'}); return '✓ Теперь блогер'; }));
+  $$('#apane [data-an]').forEach(b=>b.onclick=dec('Отказать: '+wh(b.dataset.an)+'? Человеку придёт сообщение, что подключить сейчас не сможем.',async()=>{ const r=await apost('/api/admin/user/'+b.dataset.an+'/blogger_no',{}); return r&&r.sent===false?'Отказ записан, но сообщение не дошло':'✓ Отказ отправлен'; })); }
 const PKIND={partner:'с оплаты друга',blogger:'с оплаты друга',payout:'выплата',exchange:'обмен на монтажи',buy:'подписка за баллы',admin:'вручную'};
 async function aPpl(){ const d=await api('/api/admin/users?q='+encodeURIComponent(AQ));
   $('#apane').innerHTML=`<input class="asearch" id="aQ" type="search" placeholder="Ник, имя или номер Telegram" value="${esc(AQ)}" enterkeyhint="search">`
@@ -174,6 +183,7 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
     <div class="note" style="margin:0">${c.username?'@'+esc(c.username)+' · ':''}id ${+c.tg_id} · с нами с ${fday(c.created)}${c.ref_by?' · пришёл от '+esc(c.ref_by.who):''}${c.source?' · реклама «'+esc(c.source)+'»':''}${c.seen?' · заходил '+fdt(c.seen):''}</div>
     <div class="pstat"><div><b>${+c.balance}</b><span>баланс</span></div><div><b>${+c.done}</b><span>роликов</span></div><div><b>${+c.invited}/${+c.active}</b><span>привёл / с роликом</span></div><div><b>${arub(c.rub)}</b><span>оплатил</span></div></div>
     ${c.sub?`<div class="note" style="margin:0">Подписка «${esc(c.sub.name)}»: осталось ${+c.sub.left} из ${+c.sub.per_month} в этом месяце, до ${fday(c.sub.until)}</div>`:''}
+    ${c.promo?`<div class="note" style="margin:4px 0 0">На рекламные ролики: осталось ${+c.promo.left} из ${+c.promo.per_month}, новые ${fday(c.promo.next_refill)}</div>`:''}
     ${P_?`<div class="note" style="margin:4px 0 0">Оплат по ссылке: ${+P_.paid_count} · баллов: ${+P_.points} · к выплате: ${arub(P_.rub)} · выплачено: ${arub(P_.rub_paid)}</div>`:''}
     ${c.username?`<a class="pbtn ghost" style="text-align:center;text-decoration:none" href="https://t.me/${encodeURIComponent(c.username)}" target="_blank">Открыть чат в Telegram</a>`:''}</div>
   <div class="box glass"><h4>Начислить монтажи</h4><div class="arow">${[1,3,5,10].map(n=>`<button class="pill" data-g="${n}">+${n}</button>`).join('')}<input class="anum" id="aGn" type="number" inputmode="numeric" min="1" max="1000" placeholder="своё"><button class="pill" id="aG">+</button></div>
@@ -196,6 +206,7 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
   $('#aG').onclick=()=>{ const n=+$('#aGn').value; if(!(n>=1&&n<=1000)) return toast('От 1 до 1000'); act('/grant',{n},'✓ +'+n+' на балансе'); };
   $('#aSub').onclick=async()=>{ const t=$('#aTier'), m=$('#aMon'); if(!await aConfirm('Подарить «'+t.selectedOptions[0].text+'» на '+m.value+' мес.?')) return; act('/sub',{tier:t.value,months:+m.value},'✓ Подписка подарена'); };
   $$('#apane [data-p]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.p, pct=+$('#aPct').value||null;
+    if(k==='off'&&P_.kind==='ambassador'){ if(!await aConfirm('Снять с блогеров? Останется партнёром, 15% баллами.'+(+P_.rub?' Долг '+arub(P_.rub)+' сохранится, его можно выплатить здесь.':''))) return; return act('/partner',{pct:0},'✓ Теперь партнёр'); }
     if(k==='off'){ if(!await aConfirm('Снять партнёрство?'+(P_&&+P_.rub?' На счёте ещё '+arub(P_.rub)+' к выплате.':''))) return; return act('/partner',{pct:0},'✓ Больше не партнёр'); }
     act('/partner',{kind:k,pct},'✓ Готово, человеку пришло сообщение'); });
   const rid=Date.now().toString(36), pg=$('#aPayGo');          /* одна отметка на открытие карточки: двойное нажатие не спишет дважды */
@@ -205,7 +216,7 @@ async function aUser(tg){ const c=await api('/api/admin/user/'+tg), P_=c.partner
   $('#aSend').onclick=async()=>{ const t=$('#aMsg').value.trim(); if(!t) return toast('Напишите сообщение');
     try{ await apost('/api/admin/user/'+tg+'/message',{text:t}); toast('✓ Отправлено'); $('#aMsg').value=''; }catch(e){ toast(e.message); } }; }
 const AEVK=[['','Все'],['new','Новые'],['done','Ролики'],['fail','Сбои'],['support','Обращения'],['pay','Оплаты'],['partner','Партнёры'],['ref','Друзья'],['prompter','Суфлёр'],['admin','Мои действия']];
-const AEVI={new:'👋',done:'🎬',fail:'⚠️',retry:'🔁',support:'💬',pay:'💰',partner:'🤝',blogger_on:'🎬',partner_on:'🤝',partner_reply:'💬',payout:'💸',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
+const AEVI={new:'👋',done:'🎬',fail:'⚠️',retry:'🔁',support:'💬',pay:'💰',partner:'🤝',blogger_on:'🎬',blogger_no:'✖️',partner_on:'🤝',partner_reply:'💬',payout:'💸',ref:'🎁',admin:'🛠',prompter:'🎤',prompter_open:'🎤'};
 async function aEv(more){ const d=await api('/api/admin/events?limit=50'+(AEV_KIND?'&kind='+AEV_KIND:'')+(more?'&before='+more:''));
   const list=d.events.map(e=>`<div class="aev"><span class="ei">${AEVI[e.kind]||'•'}</span><span><b>${esc(e.kind_name)}</b>${e.who?` · <button class="awho" data-u="${+e.tg_id}">${esc(e.who)}</button>`:''}<small>${esc(e.text)}</small></span><time>${fdt(e.t)}</time></div>`).join('');
   if(more) $('#aEvList').insertAdjacentHTML('beforeend',list);

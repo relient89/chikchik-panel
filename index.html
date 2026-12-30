@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='43c4cbeb81';
+(function(){ var B='c65b6854d9';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2142,13 +2142,13 @@ function renderStrip3(){ if(!UI3) return; const box=$('#strip3'); box.innerHTML=
   const off=noMont()?' off':'', lk=f=>noMont()?lockMsg:f;
   chip('add'+off,'+','Добавить видео',nv?nv+' '+plural(nv,'видео','видео','видео'):'',lk(()=>openSheet('parts')));
   chip('add add2'+off,'+','Добавить вставку',ni?ni+' · '+im.toLowerCase():'',lk(()=>openSheet('ins')));
-  /* суфлёр прямо в приложении; доступ проверяет сервер: открыт, пока есть монтажи (владелец 2026-11-28) */
-  chip('add add3'+off,'🎥','Суфлёр','запись с текстом',lk(openPrompter));
+  /* суфлёр прямо в приложении; открыт всем, и без монтажей на балансе (владелец 2026-12-30) */
+  chip('add add3','🎥','Суфлёр','запись с текстом',openPrompter);
   ['#goBtn','#go3'].forEach(s=>{ const b=$(s); if(b) b.classList.toggle('off',!!off); }); }
 /* монтажи закончились (баланс известен и равен 0; −1 — безлимит администратора) */
 function noMont(){ return knowBalance && API && (+U.balance||0)===0; }
 function lockMsg(){ toast('Монтажи закончились. Приобретите подписку или пакет, чтобы пользоваться.'); go('pay'); }
-function openPrompter(){ if(noMont()) return lockMsg(); if(upBusy>0){ toast('Дождитесь окончания загрузки видео, потом откройте суфлёр'); return; } const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
+function openPrompter(){ if(upBusy>0){ toast('Дождитесь окончания загрузки видео, потом откройте суфлёр'); return; } const a=API||API0; if(!a){ toast('Суфлёр откроется, когда приложение подключится к боту'); return; }
   location.href='prompter.html?v='+Date.now()+'&from=app&a='+encodeURIComponent(a); }
 const vidCount=()=>API&&AS ? (AS.main?1+AS.parts.length:0) : (Q.get('d')==='0'?0:1);
 const insCount=()=>API&&AS ? AS.inserts.length : (+Q.get('k')||0);
@@ -3402,6 +3402,7 @@ function renderPartner(){ const box=$('#partnerBox'); if(!box) return; const TF=
   if(isBlog(P_)){ const ok=+P_.rub>=min;
     box.innerHTML=`<h4>Счёт блогера<span class="pbadge">${+P_.pct}%</span></h4>
       <div class="pstat"><div><b>${num(P_.rub)} ₽</b><span>к выплате</span></div><div><b>${num(P_.rub_paid)} ₽</b><span>выплачено</span></div><div><b>${+P_.paid_count||0}</b><span>оплат</span></div></div>
+      ${U.promo?`<div class="note" style="margin:0 0 8px">Монтажи на рекламные ролики: <b style="color:var(--txt)">${+U.promo.left} из ${+U.promo.per_month}</b>. Бот тратит их первыми. ${dm(U.promo.next_refill)} остаток сгорит и придут новые.</div>`:''}
       <div class="note" style="margin:0">${+P_.pct}% с каждой оплаты тех, кто пришёл по вашей ссылке. Выплата от ${num(min)} ₽: нажмите кнопку, и мы напишем вам в чат с ботом.</div>
       <button class="pbtn${ok?'':' ghost'}" id="pout"${ok?'':' disabled'}>${ok?'Запросить выплату':'До выплаты ещё '+num(min-P_.rub)+' ₽'}</button>
       ${+P_.points?`<div class="note">Ещё у вас ${num(P_.points)} ${plural(+P_.points,'балл','балла','баллов')} с тех пор, как вы были партнёром.</div>${pointsBtns(P_,'')}`:''}${pointsHist()}`;
