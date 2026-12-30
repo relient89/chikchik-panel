@@ -93,7 +93,7 @@ async function api(path,opt={}){ const r=await fetch(API0+path,{...opt,headers:{
 /* ===== Админка (владелец 2026-11-24): видна только администратору; данные — запросами с подписью Telegram,
    сервер сам проверяет, что это администратор. Как у V CUT (сводка, поиск человека, начислить/подписка/партнёр/
    написать, рекламные ссылки) + обращения с ответом и лента событий. ===== */
-let ATAB='sum', AUSER=null, AQ='', AT_ST='open', AEV_KIND='', AOPEN=0, ATOP=0;
+let AASKS=0, ATAB=Q.get('t')==='prt'?'prt':'sum', AUSER=null, AQ='', AT_ST='open', AEV_KIND='', AOPEN=0, ATOP=0;
 const AT=[['sum','Сводка'],['top','Лидеры'],['tix','Обращения'],['ppl','Люди'],['prt','Партнёры'],['ev','События'],['ads','Реклама'],['bc','Рассылка']];
 const apost=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const p2=n=>String(n).padStart(2,'0');
@@ -101,17 +101,18 @@ const fdt=t=>{ if(!t) return '—'; const d=new Date(t*1000); return p2(d.getDat
 const fday=t=>{ if(!t) return '—'; const d=new Date(t*1000); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2); };
 const arub=n=>(+n||0).toLocaleString('ru-RU')+' ₽';
 function aConfirm(msg){ return new Promise(res=>{ if(tg&&tg.showConfirm){ try{ tg.showConfirm(msg,ok=>res(!!ok)); return; }catch(e){} } res(confirm(msg)); }); }
-function aTabs(){ const tb=$('#atabs'); tb.innerHTML=AT.map(([k,n])=>`<button class="${k===ATAB?'on':''}" data-at="${k}">${n}${k==='tix'&&AOPEN?`<i>${AOPEN}</i>`:''}</button>`).join('');
+function aTabs(){ const tb=$('#atabs'); tb.innerHTML=AT.map(([k,n])=>`<button class="${k===ATAB?'on':''}" data-at="${k}">${n}${k==='tix'&&AOPEN?`<i>${AOPEN}</i>`:k==='prt'&&AASKS?`<i>${AASKS}</i>`:''}</button>`).join('');
   tb.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{ ATAB=b.dataset.at; AUSER=null; renderAdmin(); }); }
 function renderAdmin(){ aTabs(); const p=$('#apane');
   if(!API0||!tg){ p.innerHTML='<div class="empty">Кабинет открывается из бота: команда /admin → «Открыть кабинет».</div>'; return; }
   p.innerHTML='<div class="empty">Загружаю…</div>'; window.scrollTo(0,0);
   ({sum:aSum,top:aTop,tix:aTix,ppl:()=>AUSER?aUser(AUSER):aPpl(),prt:aPrt,ev:()=>aEv(),ads:()=>aAds(),bc:aBc})[ATAB]().catch(e=>{ p.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }); }
 function aWho(){ $$('#apane [data-u]').forEach(b=>b.onclick=()=>{ AUSER=+b.dataset.u; ATAB='ppl'; renderAdmin(); }); }
-async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_open; aTabs();
+async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_open; AASKS=+s.asks||0; aTabs();
   const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
   const mu=Math.max(1,...s.days.map(d=>d.users)), md=Math.max(1,...s.days.map(d=>d.done));
   $('#apane').innerHTML=(s.tickets_open?`<button class="abanner" id="aOpenT">💬 Открытых обращений: <b>${s.tickets_open}</b> — ответить ›</button>`:'')
+   +(AASKS?`<button class="abanner" id="aOpenB">🎬 Заявок в блогеры: <b>${AASKS}</b>. Посмотреть ›</button>`:'')
    +`<div class="agrp"><h4>Люди</h4><div class="agrid">${T(s.users,'всего')}${T('+'+s.users_today,'сегодня',1)}${T('+'+s.users_7d,'за 7 дней')}${T(s.active_7d,'монтировали за 7 дн')}${T(s.made_any,'сделали ролик')}${T(s.referred+' / '+s.from_ads,'от друзей / рекламы')}</div></div>
     <div class="agrp"><h4>Монтажи</h4><div class="agrid">${T(s.done_today,'готово сегодня',1)}${T(s.done_7d,'за 7 дней')}${T(s.done_all,'всего')}${T(s.running+' · '+s.queue,'идёт · очередь')}${T(s.fail_7d,'сбоев за 7 дн')}${T(s.subs,'подписок')}</div></div>
     <div class="agrp"><h4>Деньги</h4><div class="agrid">${T(arub(s.rub_today),'сегодня · оплат '+(+s.pays_today||0),1)}${T(arub(s.rub_yday),'вчера')}${T(arub(s.rub_7d),'за 7 дней')}${T(arub(s.rub_30d),'за 30 дней')}${T(arub(s.rub_all),'всего')}${T(s.payers,'платящих')}</div>
@@ -124,7 +125,7 @@ async function aSum(){ const s=await api('/api/admin/summary'); AOPEN=s.tickets_
       ${s.prompter.people.map((u,i)=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${i+1}. ${esc(u.who)}</b><small>открывал ${+u.opens} · последний раз ${fdt(u.last)}</small></span><span class="am"><b>${+u.recs}</b><small>записей</small></span></button>`).join('')||'<div class="empty">Суфлёром пока никто не пользовался</div>'}
       <div class="note" style="margin:8px 4px 0">Учёт суфлёра ведётся с 4 декабря, раньше открытия и записи не сохранялись.</div></div>
     <button class="pbtn ghost" id="aRef">Обновить</button>`;
-  $('#aRef').onclick=renderAdmin; aWho(); const o=$('#aOpenT'); if(o) o.onclick=()=>{ ATAB='tix'; AT_ST='open'; renderAdmin(); }; }
+  $('#aRef').onclick=renderAdmin; aWho(); const ob=$('#aOpenB'); if(ob) ob.onclick=()=>{ ATAB='prt'; renderAdmin(); }; const o=$('#aOpenT'); if(o) o.onclick=()=>{ ATAB='tix'; AT_ST='open'; renderAdmin(); }; }
 /* Лидеры (владелец 2026-11-30): кто приглашает, как идут приглашённые, кто больше всех монтирует. Период один на весь экран. */
 async function aTop(){ const d=await api('/api/admin/leaders?days='+ATOP), c=d.came, s=d.src;
   const T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`, pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
@@ -153,7 +154,7 @@ async function aTix(){ const d=await api('/api/admin/tickets'+(AT_ST==='open'?'?
 async function aPrt(){ const d=await api('/api/admin/partners'), T=(v,l,acc)=>`<div${acc?' class="acc"':''}><b>${v}</b><span>${l}</span></div>`;
   const row=u=>`<button class="aperson glass" data-u="${+u.tg_id}"><span><b>${esc(u.who)}</b><small>${+u.pct}% · привёл ${+u.invited}, с роликом ${+u.active}, оплат ${+u.paid_count}</small></span><span class="am"><b>${u.kind==='ambassador'?arub(u.rub):(+u.points).toLocaleString('ru-RU')}</b><small>${u.kind==='ambassador'?'к выплате':'баллов'}</small></span></button>`;
   /* Заявки блогеров (владелец 30.12): кто просится, что прислал и чем уже помог; решение кнопкой, человеку уходит сообщение */
-  const asks=d.asks||[], ask=a=>`<div class="box glass" style="margin-top:8px"><h4>${esc(a.who)}${a.partner?'<span class="pbadge">партнёр</span>':''}</h4>
+  const asks=d.asks||[]; AASKS=asks.length; aTabs(); const ask=a=>`<div class="box glass" style="margin-top:8px"><h4>${esc(a.who)}${a.partner?'<span class="pbadge">партнёр</span>':''}</h4>
     <div class="note" style="margin:0">Заявка от ${fday(a.t)} · привёл ${+a.invited}, с роликом ${+a.active}, оплатили ${+a.payers} · своих роликов ${+a.done}</div>
     <div class="note" style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${a.links?'Соцсети: '+esc(a.links):'Ссылки на соцсети пока не пришли'}</div>
     <div class="arow"><button class="pill" data-ay="${+a.tg_id}">Согласовать</button><button class="pill ghost" data-an="${+a.tg_id}">Отказать</button><button class="pill ghost" data-u="${+a.tg_id}">Карточка</button></div></div>`;
