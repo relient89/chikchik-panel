@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='f7211c6311';
+(function(){ var B='9033bf902a';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -2115,7 +2115,7 @@ Object.assign(IC,{frm:I('<rect x="3.500" y="6.500" width="17" height="11" rx="3.
   pause:I('<path d="M9 6v12M15 6v12"/>'), sun:I('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>'), star:I('<path d="M12 4l2.400 4.900 5.400.800-3.900 3.800.900 5.400L12 16.400 7.200 18.900l.900-5.400L4.200 9.700l5.400-.800z"/>'),
   insv:I('<rect x="3.500" y="5" width="17" height="14" rx="3"/><rect x="11" y="10" width="7" height="6" rx="1.500" fill="currentColor"/>'), playt:I('<path d="M8 5.500v13l11-6.500z" fill="currentColor"/>')});
 /* панель инструментов: [id, подпись, иконка, шторка, «включено»] — порядок по частоте использования */
-let retTouched=false; const RETOUCH=true, VOICEFX=false;   /* ретушь убрана 2026-11-18 (тяжёлая: +4 мин на минуту ролика); true — вернуть во все версии */
+let retTouched=false; const RETOUCH=true, VOICEFX=false, LIGHT=false;   /* ретушь убрана 2026-11-18 (тяжёлая: +4 мин на минуту ролика); true — вернуть во все версии */
 const TOOLS3=[
   ['format','Формат',()=>IC[P.fmt==='raw'?'raw':'head'],'vid',()=>!!P.fmt],
   ['look','Образ',()=>IC.star,'look3',()=>!!P.ready_look],
@@ -2129,7 +2129,7 @@ const TOOLS3=[
   ['memes','Мемы',()=>IC.sm,'memes3',()=>!!P.memes&&P.memes!=='off'],
   ['atmo','Свет',()=>IC.sun,'atmo3',()=>!!P.atmo],
   ['pic','Камера',()=>IC.cam,'pic',()=>P.camera!=='off'||P.speed!==100],
-  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret').filter(t=>t[0]!=='look');
+  ['ret','Ретушь',()=>IC.face,'ret',()=>P.retouch!=='off']].filter(t=>RETOUCH||t[0]!=='ret').filter(t=>LIGHT||t[0]!=='atmo').filter(t=>t[0]!=='look');
 const LOOK_KEEP=['format','look'];      // в готовом образе оформление подобрано: остальные кнопки убраны, чтобы не путать
 function renderTools3(){ if(!UI3) return; const box=$('#tools3'), sl=box.scrollLeft; box.innerHTML='';
   TOOLS3.forEach(([id,name,ic,sh,on,big])=>{ const b=document.createElement('button'); b.type='button'; const o=on(); b.className='tool3'+(o?' on':'')+(sheet===sh?' cur':'')+(big?' big':''); b.dataset.t=id;
@@ -2708,8 +2708,8 @@ function renderAutoFx(target){ const box=target||$('#autoFx'); if(!box) return; 
     sw(IC.card,'Плашки','главные мысли поверх видео',!!P.cards,v=>{ P.cards=v; }),
     sw(IC.cam,'Камера к лицу','наезды в такт речи',P.camera&&P.camera!=='off',v=>{ P.camera=v?'punch':'off'; }),
     ...(VOICEFX?[sw(IC.mic,'Голос чище и громче','',!!P.voice,v=>{ P.voice=v; })]:[]),
-    lrow(IC.face,'Атмосфера','свет поверх видео',(ATMO.find(x=>x[0]===(P.atmo||''))||ATMO[0])[1].toLowerCase(),
-      e=>popup(e.currentTarget,'Атмосфера',ATMO.map(x=>[x[1],x[2]]),Math.max(0,ATMO.findIndex(x=>x[0]===(P.atmo||''))),i=>{ P.atmo=ATMO[i][0]; atmoTouched=true; renderAutoFx(); })),
+    ...(LIGHT?[lrow(IC.face,'Атмосфера','свет поверх видео',(ATMO.find(x=>x[0]===(P.atmo||''))||ATMO[0])[1].toLowerCase(),
+      e=>popup(e.currentTarget,'Атмосфера',ATMO.map(x=>[x[1],x[2]]),Math.max(0,ATMO.findIndex(x=>x[0]===(P.atmo||''))),i=>{ P.atmo=ATMO[i][0]; atmoTouched=true; renderAutoFx(); }))]:[]),
     ...(RETOUCH?[sw(IC.face,'Лёгкая ретушь','дольше монтаж: +4 мин на минуту ролика',P.retouch&&P.retouch!=='off',v=>{ retTouched=true; P.retouch=v?'subtle':'off'; if(v) timeNote(); })]:[]),
   ]);
   if(!target) lfoot(box,'Стиль субтитров, цвета, шрифт и плашки подберу под ваш ролик сам. Хотите выбрать сами — «Настрою сам».'); }
