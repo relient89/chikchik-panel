@@ -8,7 +8,7 @@
 <script>
 /* Самообновление: GitHub Pages кэширует страницу до 10 минут, а кнопки в старых сообщениях хранят старый адрес.
    При открытии сверяемся с опубликованной версией (без кэша) и, если вышла новая, сразу перезагружаемся в неё. */
-(function(){ var B='3976d928cf';
+(function(){ var B='f7211c6311';
   try{ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.v||j.v===B) return; var u=new URL(location.href); if(u.searchParams.get('rv')===j.v) return;      /* уже перешли на эту версию: не зацикливаемся */
     u.searchParams.set('rv',j.v); u.searchParams.set('t',Date.now()); location.replace(u.toString()); }).catch(function(){}); }catch(e){} })();
@@ -1775,7 +1775,7 @@ li::before{content:'';display:inline-block;width:14px;height:14px;border-radius:
 .st-v_light .pro .star.on{color:var(--c)}
 .pro .rvw .stars{margin-bottom:10px}.pro .rvw .star{font-size:40px}
 .pro .rvw .tx{font-size:44px}
-.pro .rwho{display:flex;align-items:center;gap:14px;margin-top:14px;font:700 28px/1 'Manr','Onest',sans-serif;opacity:.85}
+.pro .rwho{display:flex;align-items:center;gap:14px;margin-top:14px;font:700 34px/1 'Manr','Onest',sans-serif;opacity:.85}
 .pro .rwho .cav{width:48px;height:48px;font-size:24px}
 /* Столбики (2026-11-22): тоньше, колонки одной ширины — промежутки ровные; у сравнения двух — без огромного зазора */
 .pro .chart{gap:10px}
@@ -1811,7 +1811,7 @@ li::before{content:'';display:inline-block;width:14px;height:14px;border-radius:
 .pro.sh-sticker .tx{font-weight:600;font-size:48px}
 .pro.sh-circle{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
      min-width:260px;min-height:260px;padding:26px 36px}
-.pro.sh-circle .num{font-size:124px}.pro.sh-circle .cap{margin-top:8px}
+.pro.sh-circle .num{font-size:124px}.pro.sh-circle .cap{margin-top:8px;font-size:52px}
 @property --pg{syntax:'<number>';inherits:false;initial-value:0}
 .st-v_glass .pro.sh-circle::before{display:none}
 .pro.sh-circle.ring{position:relative;overflow:visible;aspect-ratio:1;min-width:320px;padding:40px 34px;box-sizing:border-box}
@@ -2825,7 +2825,7 @@ function openBot(start){ const bot=U.bot || D.bot || ((U.ref||'').match(/t\.me\/
 /* Файлы прямо в приложении (владелец 2026-11-15: «надо всё делать с приложения»): бот доступен по адресу туннеля a=.
    Файл уходит кусками по 8 МБ с повтором при обрыве; оригинал из галереи, без сжатия Telegram. Адрес не отвечает —
    приложение работает по-старому, через чат. */
-const API0=(Q.get('a')||'').replace(/\/+$/,''); let API='', AS=null, upBusy=0; const UPS=[];
+const API0=(Q.get('a')||'').replace(/\/+$/,'').replace('91-84-105-166','5-35-46-110'); let API='', AS=null, upBusy=0; const UPS=[];
 const JID=()=>(AS&&AS.j)||(/^[0-9a-f]{10}$/.test(Q.get('j')||'')?Q.get('j'):'');
 async function api(path,opt={}){ const r=await fetch((API||API0)+path,{...opt,headers:{...(opt.headers||{}),'X-Tg':tg?tg.initData:''}});
   let d={}; try{ d=await r.json(); }catch(e){} if(!r.ok) throw new Error(d.error||('Ошибка связи '+r.status)); return d; }

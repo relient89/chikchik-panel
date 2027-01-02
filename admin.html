@@ -85,7 +85,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
-const Q=new URLSearchParams(location.search), API0=(Q.get('a')||'').replace(/\/+$/,''), API='', D={tariffs:{partner_pct:15,amb_pct:25}};
+const Q=new URLSearchParams(location.search), API0=(Q.get('a')||'').replace(/\/+$/,'').replace('91-84-105-166','5-35-46-110'), API='', D={tariffs:{partner_pct:15,amb_pct:25}};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastT=null; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),4000); }
 async function api(path,opt={}){ const r=await fetch(API0+path,{...opt,headers:{...(opt.headers||{}),'X-Tg':tg?tg.initData:''}});
